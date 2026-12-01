@@ -591,23 +591,18 @@
       display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
       column-gap:20px; align-items:start;
     }
-    #view-building.active > .section:nth-child(1){
-      grid-column:1; grid-row:1 / span 2;
-      align-self:start; position:sticky; top:16px;
-    }
-    #view-building.active > .section:nth-child(2){grid-column:2; grid-row:1;}
-    #view-building.active > .section:nth-child(3){grid-column:2; grid-row:2;}
+    /* 왼쪽 = 배치도(첫 묶음, 스크롤해도 따라옴) · 오른쪽 = 그 밖의 모든 묶음(책임구역 카드, 동·층 선택, 작업 목록).
+     예전에는 "2번째·3번째 묶음"으로 자리를 정해서, 묶음이 하나 끼어들면 목록이 왼쪽으로 떨어져 지도와 겹쳤습니다. */
+  #view-building.active > .section{ grid-column:2; min-width:0; }
+  #view-building.active > .section:first-child{
+    grid-column:1; grid-row:1 / span 12; align-self:start; position:sticky; top:calc(var(--topbar-h, 64px) + 12px);
+  }
     #view-building.active .bchip-nav-row{align-items:flex-start;}
     /* 동 19개는 전부 펼쳐 한 번에 고르고, 층 37개는 3줄까지만 보이고 세로 스크롤
        (마우스로는 가로 스크롤보다 세로 스크롤이 훨씬 다루기 쉽습니다) */
-    #view-building.active .bchip-scroll{
-      flex-wrap:wrap; overflow-x:visible;
-      max-height:184px; overflow-y:auto;
-    }
-    #view-building.active .floor-filter-scroll{
-      flex-wrap:wrap; overflow-x:visible;
-      max-height:124px; overflow-y:auto;
-    }
+    #view-building.active .bchip-scroll,
+  #view-building.active .floor-filter-scroll{ flex-wrap:wrap; overflow:visible; max-height:none; }
+  #view-building.active .bchip-nav-btn{ display:none; }
 
     /* ---- 관리 탭도 지나치게 늘어나지 않게 ---- */
     #view-admin.active > .section{max-width:800px; margin-left:auto; margin-right:auto;}
@@ -1158,6 +1153,7 @@
   #oversightSheet .ov-item{padding-left:0;} #oversightSheet .ov-item + .ov-item::before{left:0;right:0;}
   .export-btn#exportExcelBtn{margin-top:10px;}
 
+  .floor-grid{max-height:none !important;overflow:visible !important;}                 /* 층 버튼은 상자 안에서 따로 스크롤하지 않고 전부 보이게 */
   /* ── 모든 탭 공통 문법 ───────────────────────────────────────────────
      · 제목은 한 가지 크기(22px 굵게)  · 목록은 업체마다 상자를 따로 두지 않고 한 장으로 이어서
      · 지도는 휴대폰에서 화면 폭 전체  · 상태 글자는 예외일 때만(대시보드) */
@@ -1202,12 +1198,9 @@
   .loose-input,.staff-add input,.za-row input,.pw-row input,.check-row,.toggle-btn{border-color:#AEAEB2;}
 
   /* 아이폰 안정성 — 휴대폰에서는 반투명(뒤 비침) 효과를 끄고 불투명 바탕으로. 고정·붙박이 요소와 함께 쓰면 iOS에서 배치가 어긋나는 일이 잦습니다 */
-  @media (max-width:899px){
-    .topbar{background:#FAFAFC;-webkit-backdrop-filter:none;backdrop-filter:none;}
-    .bottom-nav{background:#FAFAFC;-webkit-backdrop-filter:none;backdrop-filter:none;}
-    body[data-view="register"] .date-row{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;}
-    body.kb-open .step-nav{bottom:0;}
-  }
+  .topbar,.bottom-nav{background:#FAFAFC;-webkit-backdrop-filter:none;backdrop-filter:none;}
+  body[data-view="register"] .date-row{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;}
+  @media (max-width:899px){ body.kb-open .step-nav{bottom:0;} }
   /* 휴대폰: 한 줄로 쌓고 순서만 정함 */
   @media (max-width:899px){
     #view-dashboard.active{padding:0 0 4px;}
@@ -1223,9 +1216,6 @@
     .date-row{flex-wrap:nowrap;justify-content:flex-start;gap:10px;}
     .date-row .date-picker{flex:0 0 300px;}
     .scope-row{flex:0 1 420px;margin-left:auto;}
-    #view-dashboard.active > .section:nth-child(2){position:static;max-height:none;overflow:visible;}
-    #view-dashboard.active > .dz-left{position:sticky;top:16px;}
-    #view-dashboard.active > .dz-right{max-height:none;overflow:visible;padding-bottom:20px;}     /* 목록은 화면 전체가 스크롤되고 지도만 따라옵니다 */
     .dz-n b{font-size:28px;} .dz-h h2{font-size:24px;}
     #dzRiskList .dz-h:first-child{margin-top:0;}
   }
@@ -1251,12 +1241,19 @@
     body.nav-collapsed .nav-unfold{display:flex;position:fixed;left:14px;bottom:18px;z-index:21;width:48px;height:48px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:#fff;color:var(--ink-900);
       align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12);}
     .toast{bottom:36px;}
-    /* 큰 도면 */
-    #view-dashboard.active{grid-template-columns:minmax(0,2fr) minmax(360px,1fr);column-gap:24px;}
-    #view-dashboard.active > .dz-left{top:calc(var(--topbar-h,68px) + 12px);}
+    /* 큰 도면 — 화면은 움직이지 않고 오른쪽 작업 목록만 안에서 스크롤됩니다.
+       도면, 날짜, 협력업체 칸, 요약 줄은 늘 제자리에 있습니다. (--dash-h: 목록에 쓸 수 있는 높이, fitDashboard 가 계산) */
+    /* 왼쪽 열 폭 = 화면의 3분의 2와 '높이에 맞는 도면 폭' 중 작은 쪽 → 도면 옆에 빈 틈이 남지 않고 목록이 그만큼 넓어집니다 */
+    #view-dashboard.active{grid-template-columns:minmax(0, min(66%, calc((var(--dash-h, 70vh) - 54px) * 1000 / 572))) minmax(340px,1fr);column-gap:24px;align-items:start;}
+    #view-dashboard.active > .section:nth-child(n){position:static;max-height:none;overflow:visible;}
+    #view-dashboard.active > .section.dz-right:nth-child(n){max-height:var(--dash-h, calc(100vh - 250px));overflow-y:auto;overscroll-behavior:contain;padding-right:8px;padding-bottom:16px;}
+    #view-dashboard.active > .section.dz-left:nth-child(n){position:sticky;top:calc(var(--topbar-h,68px) + 78px);}
+    body[data-view="dashboard"] .date-row{position:sticky;top:var(--topbar-h,68px);z-index:14;background:var(--bg);padding-top:10px;padding-bottom:10px;}
+    body[data-view="dashboard"] .day-strip{position:static;}
     .dz-left .map-card{border-radius:20px;}
     .map-zoom{width:44px;height:44px;right:14px;top:14px;}
     .pin .dot{min-width:30px;height:30px;border-radius:15px;padding:0 6px;} .pin .dot span{font-size:13px;}
+    .pick-btn{width:auto;margin:12px 0 0 auto;padding:0 22px;min-height:42px;font-size:14px;}
   }
 
   /* ═══ 날짜 혼동 방지 ═══ 오늘=평소 모습 · 내일/앞날=초록 · 지난 날짜=회색 (파랑은 누르는 곳, 빨강·노랑은 위험 등급이라 겹치지 않게) */
@@ -1839,7 +1836,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-11-27 03:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-01 03:00 UTC</p>
       </div>
     </div>
   </div>
@@ -3005,11 +3002,22 @@ function setDashCompany(v){
 }
 function dashMapTasks(list){ return state.dashCompany ? list.filter(t=>t.company===state.dashCompany) : list; }
 function dashMapPumps(pumps){ return state.dashCompany ? pumps.filter(p=>p.company===state.dashCompany) : pumps; }
+/* PC 대시보드: 오른쪽 목록이 쓸 수 있는 높이를 재서 화면 전체가 스크롤되지 않게 합니다 */
+function fitDashboard(){
+  if(!window.matchMedia('(min-width:900px)').matches){ document.documentElement.style.removeProperty('--dash-h'); return; }
+  const r = document.querySelector('#view-dashboard.active .dz-right'); if(!r) return;
+  const top = r.getBoundingClientRect().top + window.scrollY;
+  document.documentElement.style.setProperty('--dash-h', Math.max(300, Math.round(window.innerHeight - top - 30)) + 'px');
+}
+window.addEventListener('resize', ()=>requestAnimationFrame(fitDashboard));
+if(!document.body.dataset.view) document.body.dataset.view = 'dashboard';
+(function(){ const _sv = switchView; switchView = function(){ const out = _sv.apply(this, arguments); requestAnimationFrame(fitDashboard); return out; }; })();
 /* PC 왼쪽 탭 막대 접기·펴기 (이 기기에 기억) */
 function toggleNavRail(){
   const on = document.body.classList.toggle('nav-collapsed');
   try{ on ? localStorage.setItem('sosNavCollapsed_v1','1') : localStorage.removeItem('sosNavCollapsed_v1'); }catch(e){}
   if(typeof syncTopbarHeight === 'function') syncTopbarHeight();
+  requestAnimationFrame(fitDashboard);
 }
 try{ if(localStorage.getItem('sosNavCollapsed_v1')) document.body.classList.add('nav-collapsed'); }catch(e){}
 function openOversightSheet(){ document.getElementById('oversightSheet').classList.add('show'); }
@@ -3050,6 +3058,7 @@ function syncWeatherCompact(){
     top.innerHTML = `<strong>작업중지 안내 ${alerts.length}건</strong>` + alerts.map(a=>`<span>${esc(a)}</span>`).join('');
     top.style.display = '';
   } else { top.style.display = 'none'; top.innerHTML = ''; }
+  requestAnimationFrame(fitDashboard);
 }
 try{ state.dashCompany = localStorage.getItem(MY_COMPANY_KEY) || ''; }catch(e){}
 (function(){ const c = document.getElementById('weatherCard'); if(c && window.MutationObserver) new MutationObserver(()=>syncWeatherCompact()).observe(c, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['style'] }); })();
@@ -3120,6 +3129,7 @@ function renderDashboard(){
     (state.attendanceFields.vulnerable ? `<button type="button" class="dz-n" onclick="openAttendanceSheet()">취약 <b>${sVul}</b>명</button>` : '') +
     (ovCount ? `<button type="button" class="dz-chk" onclick="openOversightSheet()">확인 필요 <b>${ovCount}</b>가지</button>` : '');
   syncWeatherCompact();
+  requestAnimationFrame(fitDashboard);
   refreshInputSuggestions();
   renderPushCard();
   bindTaskRowClicks();
