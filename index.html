@@ -841,12 +841,6 @@
   body[data-view="register"] .date-picker::before{content:"작업일자";font-size:10.5px;font-weight:600;color:var(--blue-700);background:var(--blue-100);
     padding:3px 7px;border-radius:20px;white-space:nowrap;}
 
-  /* 아이폰 화면 밀림 보정 — 밀린 만큼 머리글·아래 탭·창을 실제로 보이는 영역으로 옮깁니다 (평소에는 0) */
-  .topbar,.bottom-nav,.sheet{transform:translateY(var(--vv-off,0px));}
-  @media (max-width:899px){
-    body.kb-open .bottom-nav{display:none;}             /* 키보드가 올라와 있으면 아래 탭은 숨김 */
-  }
-
   /* 칩 — 터치 40px */
   .chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;font-size:13px;border-radius:11px;transition:background .12s,border-color .12s,color .12s;}
   .chip:active{transform:scale(.97);}
@@ -1200,7 +1194,6 @@
   /* 아이폰 안정성 — 휴대폰에서는 반투명(뒤 비침) 효과를 끄고 불투명 바탕으로. 고정·붙박이 요소와 함께 쓰면 iOS에서 배치가 어긋나는 일이 잦습니다 */
   .topbar,.bottom-nav{background:#FAFAFC;-webkit-backdrop-filter:none;backdrop-filter:none;}
   body[data-view="register"] .date-row{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;}
-  @media (max-width:899px){ body.kb-open .step-nav{bottom:0;} }
   /* 휴대폰: 한 줄로 쌓고 순서만 정함 */
   @media (max-width:899px){
     #view-dashboard.active{padding:0 0 4px;}
@@ -1244,16 +1237,18 @@
     /* 큰 도면 — 화면은 움직이지 않고 오른쪽 작업 목록만 안에서 스크롤됩니다.
        도면, 날짜, 협력업체 칸, 요약 줄은 늘 제자리에 있습니다. (--dash-h: 목록에 쓸 수 있는 높이, fitDashboard 가 계산) */
     /* 왼쪽 열 폭 = 화면의 3분의 2와 '높이에 맞는 도면 폭' 중 작은 쪽 → 도면 옆에 빈 틈이 남지 않고 목록이 그만큼 넓어집니다 */
-    #view-dashboard.active{grid-template-columns:minmax(0, min(66%, calc((var(--dash-h, 70vh) - 54px) * 1000 / 572))) minmax(340px,1fr);column-gap:24px;align-items:start;}
+    #view-dashboard.active{grid-template-columns:minmax(0,2fr) minmax(340px,1fr);column-gap:24px;align-items:start;}
     #view-dashboard.active > .section:nth-child(n){position:static;max-height:none;overflow:visible;}
-    #view-dashboard.active > .section.dz-right:nth-child(n){max-height:var(--dash-h, calc(100vh - 250px));overflow-y:auto;overscroll-behavior:contain;padding-right:8px;padding-bottom:16px;}
     #view-dashboard.active > .section.dz-left:nth-child(n){position:sticky;top:calc(var(--topbar-h,68px) + 78px);}
+    /* 아래 두 줄은 마우스를 쓰는 PC에서만 (html.dash-fixed) */
+    html.dash-fixed #view-dashboard.active{grid-template-columns:minmax(0, min(66%, calc((var(--dash-h, 70vh) - 54px) * 1000 / 572))) minmax(340px,1fr);}
+    html.dash-fixed #view-dashboard.active > .section.dz-right:nth-child(n){max-height:var(--dash-h, calc(100vh - 250px));overflow-y:auto;overscroll-behavior:contain;padding-right:8px;padding-bottom:16px;}
     body[data-view="dashboard"] .date-row{position:sticky;top:var(--topbar-h,68px);z-index:14;background:var(--bg);padding-top:10px;padding-bottom:10px;}
     body[data-view="dashboard"] .day-strip{position:static;}
     .dz-left .map-card{border-radius:20px;}
     .map-zoom{width:44px;height:44px;right:14px;top:14px;}
     .pin .dot{min-width:30px;height:30px;border-radius:15px;padding:0 6px;} .pin .dot span{font-size:13px;}
-    .pick-btn{width:auto;margin:12px 0 0 auto;padding:0 22px;min-height:42px;font-size:14px;}
+    .pick-btn{width:max-content;margin:12px 0 0 auto;padding:0 22px;min-height:42px;font-size:14px;}
   }
 
   /* ═══ 날짜 혼동 방지 ═══ 오늘=평소 모습 · 내일/앞날=초록 · 지난 날짜=회색 (파랑은 누르는 곳, 빨강·노랑은 위험 등급이라 겹치지 않게) */
@@ -1836,7 +1831,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-01 03:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-01 13:00 UTC</p>
       </div>
     </div>
   </div>
@@ -2683,7 +2678,6 @@ function updateTodayBtn(){
 function switchView(name){
   state.view = name;
   try{ const a = document.activeElement; if(a && a.blur && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur(); }catch(e){}
-  if(window._vvSettle) window._vvSettle();
   document.body.dataset.view = name;   // 화면별 스타일(등록 화면의 날짜 줄 고정 등)에 사용
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
@@ -3004,10 +2998,13 @@ function dashMapTasks(list){ return state.dashCompany ? list.filter(t=>t.company
 function dashMapPumps(pumps){ return state.dashCompany ? pumps.filter(p=>p.company===state.dashCompany) : pumps; }
 /* PC 대시보드: 오른쪽 목록이 쓸 수 있는 높이를 재서 화면 전체가 스크롤되지 않게 합니다 */
 function fitDashboard(){
-  if(!window.matchMedia('(min-width:900px)').matches){ document.documentElement.style.removeProperty('--dash-h'); return; }
+  // 마우스를 쓰는 PC에서만 "화면 고정 + 목록만 스크롤"을 씁니다. 아이패드 같은 터치 기기는 화면 전체가 평소처럼 스크롤됩니다.
+  const pc = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
+  document.documentElement.classList.toggle('dash-fixed', pc);
+  if(!pc){ document.documentElement.style.removeProperty('--dash-h'); return; }
   const r = document.querySelector('#view-dashboard.active .dz-right'); if(!r) return;
-  const top = r.getBoundingClientRect().top + window.scrollY;
-  document.documentElement.style.setProperty('--dash-h', Math.max(300, Math.round(window.innerHeight - top - 30)) + 'px');
+  let top = 0; for(let e = r; e; e = e.offsetParent) top += e.offsetTop;          // 문서 맨 위에서부터의 위치 (스크롤과 무관)
+  document.documentElement.style.setProperty('--dash-h', Math.max(300, Math.round(document.documentElement.clientHeight - top - 30)) + 'px');
 }
 window.addEventListener('resize', ()=>requestAnimationFrame(fitDashboard));
 if(!document.body.dataset.view) document.body.dataset.view = 'dashboard';
@@ -5049,48 +5046,12 @@ function showAuthFailBanner(detail){
   b.style.display = '';
   updateSyncStatus(false);
 }
-/* ═══ 아이폰(홈 화면 앱) 화면 밀림 보정 ═════════════════════════════════════
-   증상: 아래 탭이 화면 한가운데에 뜨고 위쪽 머리글이 사라짐.
-   원인: 키보드가 올라오면 iOS가 화면을 위로 밀어 올리는데, 키보드가 내려간 뒤에도 밀린 채로 남는 경우가 있습니다.
-         그러면 "화면 아래에 고정"한 탭이 실제 화면의 한가운데에 놓입니다.
-   대처: ① 키보드가 내려가면 밀림을 되돌리도록 다시 스크롤  ② 그래도 남으면 머리글·탭·창을 실제로 보이는 영역에 맞춰 옮김
-         ③ 키보드가 올라와 있는 동안은 아래 탭을 숨김(입력 칸을 가리지 않게) */
-(function(){
-  const vv = window.visualViewport; if(!vv) return;
-  const root = document.documentElement;
-  let raf = 0, timers = [];
-  function measure(){
-    raf = 0;
-    const layoutH = root.clientHeight;
-    const kb = layoutH - vv.height > 120 && vv.scale < 1.05;          // 키보드가 올라온 상태
-    document.body.classList.toggle('kb-open', kb);
-    // 키보드가 없는데도 보이는 영역이 아래로 밀려 있으면 그만큼 머리글·탭을 따라 내립니다
-    const off = (!kb && vv.scale < 1.05) ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-    root.style.setProperty('--vv-off', off + 'px');
-    return { kb, off };
-  }
-  function schedule(){ if(!raf) raf = requestAnimationFrame(measure); }
-  function settle(){
-    // 키보드가 내려간 직후: 같은 자리로 다시 스크롤해 iOS가 밀림을 풀게 합니다
-    timers.forEach(clearTimeout); timers = [];
-    [80, 300, 700].forEach(ms=>timers.push(setTimeout(()=>{
-      const a = document.activeElement;
-      if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|date|time)$/.test(a.type||'')) return;   // 아직 입력 중
-      const y = window.scrollY;
-      if(vv.offsetTop > 1 && root.clientHeight - vv.height <= 120){ window.scrollTo(0, y + vv.offsetTop); }
-      else { window.scrollTo(0, y); }
-      measure();
-    }, ms)));
-  }
-  vv.addEventListener('resize', ()=>{ schedule(); settle(); });
-  vv.addEventListener('scroll', schedule);
-  window.addEventListener('focusout', settle);
-  window.addEventListener('pageshow', ()=>{ schedule(); settle(); });
-  window.addEventListener('orientationchange', ()=>{ schedule(); settle(); });
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ schedule(); settle(); } });
-  measure();
-  window._vvMeasure = measure; window._vvSettle = settle;
-})();
+/* 키보드를 닫은 뒤 화면이 어긋난 채 남는 일을 줄이기 위한 최소 조치: 입력을 마치면 "같은 자리로" 한 번 스크롤합니다.
+   (화면을 옮기거나 위치를 계산하지 않습니다. 예전에 값을 재서 머리글·탭을 옮기던 보정은 기기에 따라 화면을 흐트러뜨려 제거했습니다.) */
+window.addEventListener('focusout', (e)=>{
+  const t = e.target; if(!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+  setTimeout(()=>{ const a = document.activeElement; if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; window.scrollTo(window.scrollX, window.scrollY); }, 120);
+});
 
 function diagInfo(){
   let u = null; try{ u = firebase.auth().currentUser; }catch(e){}
