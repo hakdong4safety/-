@@ -1309,6 +1309,12 @@
     .step-nav .btn-secondary{flex:1;min-height:50px;font-size:16px;} .step-nav .submit-btn{flex:2;margin:0;min-height:50px;}
     #taskForm[data-step="4"] .step-nav .btn-secondary{flex:1;}
   }
+
+  /* 책임구역제 Rev.1 — 관리 탭 적용 시작일 줄 */
+  .za-from{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;}
+  .za-from label{font-size:13.5px;font-weight:600;color:var(--ink-900);}
+  .za-from input{flex:1;min-width:150px;min-height:44px;padding:8px 12px;border:1px solid #AEAEB2;border-radius:12px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink-900);}
+  .za-from .map-action-btn{flex:none;padding:0 16px;min-height:44px;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1759,8 +1765,14 @@
         </div>
 
         <div class="form-card">
-          <h3>책임구역 담당자</h3>
-          <p class="hint" style="margin-top:0;">구역별 건축·안전 담당과 공종팀(토목·전기·설비) 담당입니다. 점검 체크리스트의 점검자 목록은 여기 이름만 나옵니다. 인사이동 시 이름만 바꾸면 됩니다.</p>
+          <h3>책임구역 담당자 <small style="font-size:13px;font-weight:400;color:var(--ink-400);">Rev.1 · 14구역</small></h3>
+          <p class="hint" style="margin-top:0;">구역별 건축·안전 담당과 작업별 담당(전기·설비·토목·협력사별)입니다. 점검 체크리스트의 점검자 목록은 여기 이름만 나옵니다. 인사이동 시 이름만 바꾸면 됩니다.</p>
+          <div class="za-from">
+            <label for="zoneR1FromInput">Rev.1 적용 시작일</label>
+            <input type="date" id="zoneR1FromInput">
+            <button type="button" class="map-action-btn" onclick="saveZoneR1From()">적용일 저장</button>
+          </div>
+          <p class="hint" id="zoneR1FromHint" style="margin:6px 0 12px;"></p>
           <div id="zoneAdminList"></div>
           <button type="button" class="map-action-btn" style="width:100%;margin-top:10px;background:var(--blue-600);color:#fff;border-color:var(--blue-600);" onclick="saveZones()">구역 담당자 저장</button>
         </div>
@@ -1831,7 +1843,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-01 13:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-07 09:00 UTC</p>
       </div>
     </div>
   </div>
@@ -1891,7 +1903,7 @@
     <div class="sheet-inner">
       <div class="sheet-handle"></div>
       <h4 style="margin:0 0 4px;font-size:16px;">책임구역 점검 현황 <span id="zoneStatusDate" style="font-weight:500;color:var(--ink-400);"></span></h4>
-      <p class="hint" style="margin-top:0;">구역·공종팀별 1일 1회 이상 점검. 담당자가 각각 점검을 남길 수 있습니다.</p>
+      <p class="hint" style="margin-top:0;">구역·작업별 담당이 1일 1회 이상 점검. 담당자가 각각 점검을 남길 수 있습니다.</p>
       <div id="zoneStatusList" style="max-height:52vh;overflow-y:auto;"></div>
       <div class="sheet-actions">
         <button type="button" class="btn-secondary" onclick="exportZoneWeekExcel()">이번 주 체크리스트 엑셀</button>
@@ -2089,6 +2101,38 @@ const DEFAULT_ZONES = [
   { no:11, kind:'team', name:'설비', buildings:[], arch:'조석곤', safety:'오재현' },
 ];
 const ZONE_COLORS = ['#2563EB','#16A34A','#EA580C','#9333EA','#0891B2','#DB2777','#CA8A04','#DC2626','#475569','#0F766E','#7C2D12'];
+/* ── 책임구역제 Rev.1 (운영안 Rv.1, 2026.12) — 14구역 + 작업별 담당 ──────────────
+   번호(no)는 100번대로 저장합니다: 1구역=101 … 14구역=114, 작업별 담당=121~125.
+   개편 전 번호(1~11)와 겹치지 않으므로 지난 점검 기록이나 아직 새로고침되지 않은 기기의 기록과 섞이지 않습니다.
+   화면·인쇄·엑셀에는 zoneTitle()로 "1구역 … 14구역"이 그대로 보입니다.
+   담당자 이름은 관리 탭에서 고치면 Firebase settings/zonesR1 에 저장됩니다 (동 구성은 이 코드가 기준). */
+const ZONES_R1 = [
+  { no:101, buildings:['101동','102동','103동'], arch:'위광용', safety:'최교훈' },
+  { no:102, buildings:['104동','105동'],         arch:'김준영', safety:'김백호' },
+  { no:103, buildings:['106동'],                 arch:'오승환', safety:'김백호' },
+  { no:104, buildings:['107동'],                 arch:'김준영', safety:'임경찬' },
+  { no:105, buildings:['108동'],                 arch:'박치호', safety:'임경찬' },
+  { no:106, buildings:['109동'],                 arch:'오승환', safety:'임경찬' },
+  { no:107, buildings:['110동'],                 arch:'우승주', safety:'이상재' },
+  { no:108, buildings:['111동'],                 arch:'오승환', safety:'이상재' },
+  { no:109, buildings:['112동'],                 arch:'이성원', safety:'김대량' },
+  { no:110, buildings:['113동'],                 arch:'이민우', safety:'김대량' },
+  { no:111, buildings:['114동','115동'],         arch:'이민우', safety:'박두봉' },
+  { no:112, buildings:['116동','117동'],         arch:'이성원', safety:'이상훈' },
+  { no:113, buildings:['118동'],                 arch:'최성환', safety:'이상훈' },
+  { no:114, buildings:['119동'],                 arch:'최성환', safety:'박두봉' },
+  // 작업별 담당 — 동에 묶이지 않습니다. arch/safety 칸을 담당①/②로 씁니다 (한 명이면 ②는 비움).
+  { no:121, kind:'team', name:'전기', buildings:[], arch:'김진수', safety:'임규운' },
+  { no:122, kind:'team', name:'설비', buildings:[], arch:'조석곤', safety:'오재현' },
+  { no:123, kind:'team', name:'토목', buildings:[], arch:'이보철', safety:'김양선' },
+  { no:124, kind:'team', name:'브라더·해성·삼언', scope:'브라더건설(골조), 해성산업개발(설비), 삼언전공(전기)', buildings:[], arch:'이상재', safety:'' },
+  { no:125, kind:'team', name:'삼마·태흥·대하',   scope:'삼마토건(토목), 태흥건설(골조), 대하산업개발(설비)', buildings:[], arch:'편정훈', safety:'' },
+];
+const ZONE_R1_COLORS = { 101:'#2563EB', 102:'#BE185D', 103:'#C2410C', 104:'#0F766E', 105:'#4D7C0F', 106:'#7E22CE', 107:'#4338CA',
+  108:'#15803D', 109:'#7C2D12', 110:'#475569', 111:'#B91C1C', 112:'#0369A1', 113:'#A16207', 114:'#0E7490',
+  121:'#B45309', 122:'#0284C7', 123:'#57534E', 124:'#9F1239', 125:'#3F6212' };
+const ZONE_R1_FROM_DEFAULT = '2026-12-08';   // Rev.1 적용 시작일 기본값. 관리 탭에서 바꾸면 settings/zoneR1From 에 저장되어 모든 기기에 반영됩니다.
+const ZONES_R1_KEY = 'sosZonesR1_v1', ZONE_R1_FROM_KEY = 'sosZoneR1From_v1';
 const ZONE_RESP = { arch:'신승묵', safety:'서진수' };   // 건축 책임자 / 안전 책임자
 /* 체크리스트 16개 항목 — 현장 서식(안전책임구역제 CHECK LIST) 그대로 */
 const CHECK_ITEMS = [
@@ -2117,13 +2161,26 @@ function fixZoneNames(list){
   (list||[]).forEach(z=>['arch','safety'].forEach(k=>{ if(z && ZONE_NAME_FIX[z[k]]){ z[k] = ZONE_NAME_FIX[z[k]]; changed = true; } }));
   return changed;
 }
-function zoneOfBuilding(name){ return (state.zones||DEFAULT_ZONES).find(z=>z.buildings.includes(name)) || null; }
-function zoneColor(no){ return ZONE_COLORS[(no-1)%ZONE_COLORS.length]; }
-function zoneLabel(z){ const b=z.buildings||[]; if(z.kind==='team') return '현장 전체'; return b.length>1 ? `${b[0]}~${b[b.length-1]}` : (b[0]||'-'); }
-function zoneTitle(z){ return z.kind==='team' ? `${z.name}팀` : `${z.no}구역`; }
+function zoneOfBuilding(name){ return zonesList().find(z=>z.buildings.includes(name)) || null; }
+function zoneColor(no){ return ZONE_R1_COLORS[no] || ZONE_COLORS[(no-1)%ZONE_COLORS.length]; }
+function isR1Zone(z){ return !!z && z.no > 100; }
+function zoneNum(z){ return z.no > 100 ? z.no - 100 : z.no; }                       // 화면에 보이는 구역 번호
+function zoneLabel(z){ const b=z.buildings||[]; if(z.kind==='team') return z.scope || '현장 전체'; return b.length>1 ? `${b[0]}~${b[b.length-1]}` : (b[0]||'-'); }
+function zoneTitle(z){ return z.kind==='team' ? (isR1Zone(z) ? `${z.name} 작업` : `${z.name}팀`) : `${zoneNum(z)}구역`; }
 function zoneInspectors(z){ return [...new Set([z.arch, z.safety].filter(Boolean))]; }
-function zoneRole(z, n){ if(z.kind==='team') return `${z.name}팀`; return n===z.arch && n===z.safety ? '건축·안전' : (n===z.arch ? '건축' : '안전'); }
-function zoneStaffText(z){ return z.kind==='team' ? `담당 <b>${esc(z.arch||'-')}</b> · <b>${esc(z.safety||'-')}</b>` : `건축 <b>${esc(z.arch||'-')}</b> · 안전 <b>${esc(z.safety||'-')}</b>`; }
+function zoneNames(z, sep){ return zoneInspectors(z).join(sep) || '-'; }             // 작업별 담당 이름 (한 명이면 한 명만)
+function zoneRole(z, n){ if(z.kind==='team') return zoneTitle(z); return n===z.arch && n===z.safety ? '건축·안전' : (n===z.arch ? '건축' : '안전'); }
+function zoneStaffText(z){ return z.kind==='team' ? `담당 ${zoneInspectors(z).map(n=>`<b>${esc(n)}</b>`).join(' · ') || '-'}` : `건축 <b>${esc(z.arch||'-')}</b> · 안전 <b>${esc(z.safety||'-')}</b>`; }
+/* 조회 날짜에 맞는 구역 구성: 적용 시작일 이후 = Rev.1(14구역), 그 전 = 개편 전(8구역). 지난 기록은 저장된 번호 그대로 보입니다. */
+function zoneR1From(){ return state.zoneR1From || ZONE_R1_FROM_DEFAULT; }
+function zonesR1(){ return state.zonesR1 || ZONES_R1; }
+function zonesFor(date){ return (date || state.date) >= zoneR1From() ? zonesR1() : (state.zones || DEFAULT_ZONES); }
+/* 서버·기기에 저장된 Rev.1 값은 담당자 이름만 가져오고, 동 구성·명칭은 코드(ZONES_R1)를 따릅니다 */
+function mergeZonesR1(saved){
+  const list = Array.isArray(saved) ? saved : Object.values(saved || {});
+  return ZONES_R1.map(d=>{ const v = list.find(x=>x && x.no===d.no);
+    return { ...d, arch: v && typeof v.arch==='string' ? v.arch : d.arch, safety: v && typeof v.safety==='string' ? v.safety : d.safety }; });
+}
 
 // 기초층(최하단)과 주차장지붕층(지하1층과 1층 사이)도 등록 폼에서 선택할 수 있어야
 // 동별보기 층 필터가 실제로 결과를 찾을 수 있습니다.
@@ -2223,7 +2280,9 @@ let state = {
   editingSnapshot: null,
   editingAdminOk: null,
   dashCompany: '',           // 대시보드 주요 작업 목록 업체 필터
-  zones: null,               // 책임구역 담당 (null이면 DEFAULT_ZONES)
+  zones: null,               // 개편 전 책임구역 담당 (null이면 DEFAULT_ZONES) — 적용 시작일 이전 날짜에만 쓰임
+  zonesR1: null,             // Rev.1 책임구역 담당 (null이면 ZONES_R1)
+  zoneR1From: null,          // Rev.1 적용 시작일 (null이면 ZONE_R1_FROM_DEFAULT)
   inspections: {},           // 책임구역 점검 기록 { date: { key: rec } }
   zoneCheck: null,           // 작성 중인 체크리스트
   zoneSelected: null,        // 범례에서 직접 고른 구역·팀 번호 (동 클릭 시 해제)     // 잠긴 고위험 작업을 관리자 비밀번호로 열었을 때 그 작업 id
@@ -2494,6 +2553,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAttendanceFields();
   loadHdcStaff();
   loadZonesLocal();
+  loadZonesR1Local();
   disableBrowserAutofill();
   loadNotice();
   buildRegisterChips();
@@ -3395,7 +3455,7 @@ function renderBuildingMapHotspots(){
     el.className = 'building-hotspot zoned' + (state.buildingFilter===name ? ' active' : '');
     el.style.left = pos.x+'%'; el.style.top = pos.y+'%';
     if(z) el.style.setProperty('--zc', zoneColor(z.no));
-    el.title = name + (z ? ` · ${z.no}구역` : '');
+    el.title = name + (z ? ` · ${zoneTitle(z)}` : '');
     const done = z && zoneInspectedToday(z.no).length;
     el.innerHTML = `<span class="hl${done?' done':''}">${esc(name.replace('동',''))}</span>`;
     el.onclick = ()=> { state.zoneSelected = null; setBuildingFilter(name); };
@@ -3404,7 +3464,7 @@ function renderBuildingMapHotspots(){
   renderZoneLegend();
   renderZonePanel();
 }
-function zonesList(){ return state.zones || DEFAULT_ZONES; }
+function zonesList(){ return zonesFor(state.date); }
 /* 조회 날짜 기준 그 구역의 점검 기록 (건축·안전 각각) */
 function zoneInspectedToday(no){
   const day = state.inspections[state.date] || {};
@@ -3425,10 +3485,10 @@ function renderZoneLegend(){
   const chip = (z)=>{
     const recs = zoneInspectedToday(z.no);
     return `<button type="button" class="zone-chip${cur&&cur.no===z.no?' on':''}" style="--zc:${zoneColor(z.no)}" onclick="selectZone(${z.no})">
-      <i></i>${zoneTitle(z)} <span class="st${recs.length?' ok':''}">${recs.length ? '✓ 점검' : (z.kind==='team' ? esc((z.arch||'')+'·'+(z.safety||'')) : zoneLabel(z))}</span></button>`;
+      <i></i>${zoneTitle(z)} <span class="st${recs.length?' ok':''}">${recs.length ? '✓ 점검' : (z.kind==='team' ? esc(zoneNames(z,'·')) : zoneLabel(z))}</span></button>`;
   };
   const zones = zonesList().filter(z=>z.kind!=='team'), teams = zonesList().filter(z=>z.kind==='team');
-  el.innerHTML = zones.map(chip).join('') + (teams.length ? `<span class="zone-sep">공종팀</span>` + teams.map(chip).join('') : '');
+  el.innerHTML = zones.map(chip).join('') + (teams.length ? `<span class="zone-sep">${teams.some(isR1Zone) ? '작업별 담당' : '공종팀'}</span>` + teams.map(chip).join('') : '');
 }
 function renderZonePanel(){
   const el = document.getElementById('zonePanel'); if(!el) return;
@@ -5234,6 +5294,17 @@ function attachFirebaseListeners(){
     if(document.getElementById('view-building').classList.contains('active')) renderBuildingFilters();
     if(adminUnlocked) renderZoneAdmin();
   });
+  // Rev.1 담당자 (이름만 저장) · 적용 시작일
+  fbDb.ref('settings/zonesR1').on('value', snap=>{
+    const v = snap.val();
+    if(v){ state.zonesR1 = mergeZonesR1(v); try{ localStorage.setItem(ZONES_R1_KEY, JSON.stringify(state.zonesR1)); }catch(e){} }
+    if(document.getElementById('view-building').classList.contains('active')) renderBuildingFilters();
+    if(adminUnlocked){ renderZoneAdmin(); renderPrintCard(); }
+  });
+  fbDb.ref('settings/zoneR1From').on('value', snap=>{
+    const v = snap.val();
+    if(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ state.zoneR1From = v; try{ localStorage.setItem(ZONE_R1_FROM_KEY, v); }catch(e){} renderAll(); if(adminUnlocked){ renderZoneAdmin(); renderPrintCard(); } }
+  });
   // 점검 기록 — 최근 14일치만 (주간 엑셀·현황용)
   fbDb.ref('inspections').orderByKey().startAt(ymdLocal(new Date(Date.now()-14*86400000))).on('value', snap=>{
     const insp = snap.val() || {};
@@ -5809,30 +5880,51 @@ function openZoneStatusSheet(){
     const bad = recs.reduce((n,r)=>n+Object.values(r.items||{}).filter(v=>v==='불량').length,0);
     return `<div class="zs-row" style="--zc:${zoneColor(z.no)}">
       <div class="zi"><b>${zoneTitle(z)} <span style="font-weight:500;color:var(--ink-400)">${esc(zoneLabel(z))}</span></b>
-        <span>${recs.length ? '✓ '+recs.map(r=>esc(r.inspector)+(r.noWork?'(작업없음)':'')).join(', ')+(bad?` · 불량 ${bad}건`:'') : `미점검 · ${z.kind==='team' ? esc((z.arch||'-')+' / '+(z.safety||'-')) : `건축 ${esc(z.arch||'-')} / 안전 ${esc(z.safety||'-')}`}`}</span></div>
+        <span>${recs.length ? '✓ '+recs.map(r=>esc(r.inspector)+(r.noWork?'(작업없음)':'')).join(', ')+(bad?` · 불량 ${bad}건`:'') : `미점검 · ${z.kind==='team' ? esc(zoneNames(z,' / ')) : `건축 ${esc(z.arch||'-')} / 안전 ${esc(z.safety||'-')}`}`}</span></div>
       <button type="button" class="map-action-btn" onclick="document.getElementById('zoneStatusSheet').classList.remove('show'); openZoneCheck(${z.no})">${recs.length?'보기':'점검'}</button>
     </div>`;
-  }).join('');
+  }).join('') + zoneStrayNote();
   document.getElementById('zoneStatusSheet').classList.add('show');
+}
+/* 이 날짜에, 지금 보이는 구역 구성에 없는 번호로 저장된 점검 (새로고침 안 된 기기에서 저장했거나 적용 시작일을 바꾼 경우) */
+function zoneStrayRecs(date){
+  const ids = new Set(zonesFor(date).map(z=>z.no));
+  return Object.values(state.inspections[date || state.date] || {}).filter(r=>r && !ids.has(r.zone));
+}
+function zoneStrayNote(){
+  const stray = zoneStrayRecs(state.date); if(!stray.length) return '';
+  const who = [...new Set(stray.map(r=>r.inspector).filter(Boolean))].join(', ');
+  return `<p class="hint" style="margin:10px 2px 0;color:var(--amber);">이 날짜에 지금 구역 구성과 다른 번호로 저장된 점검이 ${stray.length}건 있습니다 (${esc(who)}). 앱이 새로고침되지 않은 기기에서 저장했거나 적용 시작일이 바뀐 경우입니다. 해당 담당자는 앱을 다시 연 뒤 한 번 더 점검해 주세요.</p>`;
 }
 /* 관리 탭 — 구역 담당자 편집 */
 function renderZoneAdmin(){
   const el = document.getElementById('zoneAdminList'); if(!el) return;
   el.innerHTML = `<div class="za-row" style="margin-bottom:2px;"><div></div><div class="hint" style="margin:0;text-align:center;">건축 담당 / 팀 담당①</div><div class="hint" style="margin:0;text-align:center;">안전 담당 / 팀 담당②</div></div>` +
-    zonesList().map(z=>`<div class="za-row">
+    zonesR1().map(z=>`<div class="za-row">
       <div class="zn" style="color:${zoneColor(z.no)}">${zoneTitle(z)}<small>${esc(zoneLabel(z))}</small></div>
       <input type="text" data-zone="${z.no}" data-role="arch" value="${esc(z.arch||'')}" autocomplete="off">
       <input type="text" data-zone="${z.no}" data-role="safety" value="${esc(z.safety||'')}" autocomplete="off">
     </div>`).join('');
+  const inp = document.getElementById('zoneR1FromInput'); if(inp && document.activeElement !== inp) inp.value = zoneR1From();
+  const hint = document.getElementById('zoneR1FromHint');
+  if(hint) hint.innerHTML = `<b>${esc(zoneR1From())}</b>부터 Rev.1(14구역)으로 보입니다. 그 전 날짜는 개편 전 구성(8구역)과 그때의 점검 기록이 그대로 보입니다. 오늘(${esc(todayStr())})은 <b>${todayStr() >= zoneR1From() ? 'Rev.1' : '개편 전 구성'}</b>입니다.`;
+}
+function saveZoneR1From(){
+  const v = (document.getElementById('zoneR1FromInput').value || '').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ showToast('적용 시작일을 선택해 주세요'); return; }
+  state.zoneR1From = v;
+  try{ localStorage.setItem(ZONE_R1_FROM_KEY, v); }catch(e){}
+  if(fbDb) fbDb.ref('settings/zoneR1From').set(v).catch(err=>showToast('저장 실패: '+err.message));
+  showToast(`✓ ${v}부터 Rev.1(14구역)을 적용합니다`); renderAll(); renderZoneAdmin(); renderPrintCard();
 }
 function saveZones(){
-  const next = zonesList().map(z=>({ ...z }));
+  const next = zonesR1().map(z=>({ ...z }));
   document.querySelectorAll('#zoneAdminList input[data-zone]').forEach(inp=>{
     const z = next.find(x=>x.no===Number(inp.dataset.zone)); if(z) z[inp.dataset.role] = inp.value.trim();
   });
-  state.zones = next;
-  try{ localStorage.setItem(ZONES_KEY, JSON.stringify(next)); }catch(e){}
-  if(fbDb) fbDb.ref('settings/zones').set(next).catch(err=>showToast('⚠︎ 저장 실패: '+err.message));
+  state.zonesR1 = next;
+  try{ localStorage.setItem(ZONES_R1_KEY, JSON.stringify(next)); }catch(e){}
+  if(fbDb) fbDb.ref('settings/zonesR1').set(next.map(z=>({ no:z.no, arch:z.arch||'', safety:z.safety||'' }))).catch(err=>showToast('⚠︎ 저장 실패: '+err.message));
   showToast('✓ 구역 담당자가 저장되었습니다'); renderBuildingFilters();
 }
 /* 체크리스트 인쇄 — 현장 서식(A4 가로) 그대로. 구역별 1장. */
@@ -5861,7 +5953,7 @@ function buildZoneWeekHTML(zoneNos, withData){
     const remarks = days.flatMap((d,di)=>dayRec[di].filter(x=>x.remarks||x.noWork).map(x=>`${dn[di]} ${x.inspector}: ${x.noWork&&!x.remarks?'작업없음':x.remarks}`));
     const lines = [...actionLines, ...remarks];
     const who = days.map((d,di)=>dayRec[di].length ? `${dn[di]} ${dayRec[di].map(x=>x.inspector).join(',')}` : null).filter(Boolean).join(' / ');
-    const staff = z.kind==='team' ? `${esc(z.arch||'')} / ${esc(z.safety||'')}` : `건축 ${esc(z.arch||'')} / 안전 ${esc(z.safety||'')}`;
+    const staff = z.kind==='team' ? esc(zoneNames(z,' / ')) : `건축 ${esc(z.arch||'')} / 안전 ${esc(z.safety||'')}`;
     return `<div class="pz-page">
       <div class="pz-mark">▌ 안전 책임구역제 CHECK LIST</div>
       <div class="pz-box">
@@ -5888,9 +5980,10 @@ function buildZoneWeekHTML(zoneNos, withData){
 function renderPrintCard(){
   const sel = document.getElementById('printZoneSel'); if(!sel) return;
   const keep = sel.value;
-  sel.innerHTML = `<option value="all">전체 (${zonesList().length}장)</option>` + zonesList().map(z=>`<option value="${z.no}">${zoneTitle(z)} · ${esc(zoneLabel(z))} · ${esc(z.arch||'')}/${esc(z.safety||'')}</option>`).join('');
+  sel.innerHTML = `<option value="all">전체 (${zonesList().length}장)</option>` + zonesList().map(z=>`<option value="${z.no}">${zoneTitle(z)}${z.kind==='team' ? '' : ' · ' + esc(zoneLabel(z))} · ${esc(zoneNames(z,'/'))}</option>`).join('');
   if([...sel.options].some(o=>o.value===keep)) sel.value = keep;
-  const d = zoneWeekDays(); document.getElementById('printWeekLabel').textContent = `${d[0]} ~ ${d[6]}`;
+  const d = zoneWeekDays(); const f = zoneR1From(), split = d[0] < f && d[6] >= f;
+  document.getElementById('printWeekLabel').textContent = `${d[0]} ~ ${d[6]}` + (split ? (state.date >= f ? ` · Rev.1 구성, ${f} 이후 기록` : ` · 개편 전 구성, ${f} 전 기록`) : '');
 }
 function printZoneChecklist(){
   const sel = document.getElementById('printZoneSel');
@@ -5936,7 +6029,7 @@ async function exportZoneWeekExcel(){
     for(const z of zonesList()){
       const ws = copySheetFrom(wb, tpl, zoneTitle(z));
       const dayRec = days.map(d=>Object.values(state.inspections[d]||{}).filter(r=>r.zone===z.no));
-      ws.getCell('A4').value = z.kind==='team' ? `■ 점검구역 : ${zoneTitle(z)} (${zoneLabel(z)})                    ■점검자 : ${z.arch||''} / ${z.safety||''}   (인)` : `■ 점검구역 : ${z.no}구역 (${zoneLabel(z)})                    ■점검자 : 건축 ${z.arch||''} / 안전 ${z.safety||''}   (인)`;
+      ws.getCell('A4').value = z.kind==='team' ? `■ 점검구역 : ${zoneTitle(z)} (${zoneLabel(z)})                    ■점검자 : ${zoneNames(z,' / ')}   (인)` : `■ 점검구역 : ${zoneTitle(z)} (${zoneLabel(z)})                    ■점검자 : 건축 ${z.arch||''} / 안전 ${z.safety||''}   (인)`;
       ws.getCell('D5').value = `■ 점검일자 : ${fmt(days[0])} ~ ${fmt(days[6])}`;
       const actionLines = [];
       CHECK_ITEMS.forEach((_, i)=>{
@@ -5964,6 +6057,10 @@ async function exportZoneWeekExcel(){
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`안전책임구역제_체크리스트_${days[0]}_${days[6]}.xlsx`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
     showToast(`✓ 체크리스트 엑셀 저장 (원본 서식, 시트 ${zonesList().length}개)`);
   }catch(err){ recordError('체크리스트 엑셀 실패: '+err.message); showToast('⚠︎ ' + err.message); }
+}
+function loadZonesR1Local(){
+  try{ const v = JSON.parse(localStorage.getItem(ZONES_R1_KEY) || 'null'); if(Array.isArray(v) && v.length) state.zonesR1 = mergeZonesR1(v); }catch(e){}
+  try{ const f = localStorage.getItem(ZONE_R1_FROM_KEY); if(/^\d{4}-\d{2}-\d{2}$/.test(f||'')) state.zoneR1From = f; }catch(e){}
 }
 function loadZonesLocal(){ try{ const v=JSON.parse(localStorage.getItem(ZONES_KEY)||'null'); if(Array.isArray(v)&&v.length){ DEFAULT_ZONES.filter(d=>d.kind==='team' && !v.some(x=>x.no===d.no)).forEach(d=>v.push({...d})); fixZoneNames(v); state.zones=v.sort((a,b)=>a.no-b.no); } }catch(e){} }
 
