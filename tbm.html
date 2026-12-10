@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TBM 실시간 통역 | 아이파크무등산스카이포레</title>
+<meta name="theme-color" content="#F9F9F9">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* 색·모양은 안전관리 본 화면(index.html)과 같은 값을 씁니다 */
+  :root{
+    --blue-700:#0066CC; --blue-600:#0071E3; --blue-100:rgba(0,113,227,.10);
+    --ink-900:#1D1D1F; --ink-700:#424245; --ink-600:#6E6E73; --ink-400:#6E6E73; --ink-300:#86868B;
+    --brand-red:#F01428;
+    --bg:#F5F5F7; --card:#FFFFFF; --line:#D2D2D7; --hair:#E8E8ED; --fill:#E8E8ED;
+    --red:#E30000; --red-bg:#FFF2F4; --amber:#BF4800; --amber-bg:#FFF4E8; --green:#008009; --green-fill:#03A10E; --green-bg:#EAF6EB;
+    --radius-lg:18px; --radius-sm:12px; --pill:980px;
+    --focus:0 0 0 3px rgba(0,125,250,.45);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    background:var(--bg); color:var(--ink-900); font-weight:400; letter-spacing:-0.015em;
+  }
+  #app{height:100%; display:flex; flex-direction:column;}
+  /* 내용은 가운데 한 단, 머리글과 탭은 본 화면처럼 화면 폭 전체 */
+  #app > .section, #meter, #msg, #app > .section-head, #log, .actions{width:100%;max-width:760px;margin-left:auto;margin-right:auto;}
+
+  .topbar{background:#FAFAFC;
+    border-bottom:1px solid rgba(0,0,0,.08); padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display:flex; align-items:center; gap:10px;}
+  .topbar a.home{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none;color:inherit;}
+  .topbar .icon{width:34px;height:34px;flex-shrink:0;object-fit:contain;border-radius:10px;}
+  .topbar h1{margin:0;font-size:15.5px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;}
+  .brand-mark{font-size:19px;font-weight:700;letter-spacing:.02em;display:inline-flex;align-items:baseline;margin-right:6px;}
+  .brand-mark i{font-style:normal;color:var(--ink-400);margin:0 1px;}
+  .brand-mark .m1{color:var(--blue-600);} .brand-mark .m2{color:var(--brand-red);} .brand-mark .m3{color:var(--green);}
+  .brand-site{font-size:13px;font-weight:600;color:var(--ink-900);letter-spacing:-0.01em;}
+  .topbar .sub{font-size:11.5px;color:var(--ink-600);margin-top:1px;}
+  @media (max-width:380px){ .brand-site{display:none;} }
+  .top-btn{flex-shrink:0;border:none;background:var(--fill);color:var(--ink-900);border-radius:var(--pill);padding:9px 16px;font-size:13.5px;font-weight:500;font-family:inherit;}
+
+  .section{padding:14px 16px 0;}
+  .card{background:var(--card);border-radius:var(--radius-lg);padding:18px;}
+  #stage{display:flex;flex-direction:column;padding:14px 18px;}
+  #statusRow{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-600);}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:var(--pill);padding:5px 12px;font-weight:500;color:var(--ink-700);}
+  #dot{width:8px;height:8px;border-radius:50%;background:var(--ink-300);}
+  #dot.on{background:var(--red);}
+  #dot.speech{background:var(--green-fill);}
+  #clock{font-variant-numeric:tabular-nums;font-weight:500;}
+  #vi{font-size:clamp(26px,7vw,46px);line-height:1.28;font-weight:600;letter-spacing:-0.02em;margin:12px 0 6px;word-break:break-word;}
+  #vi[data-n="2"]{font-size:clamp(21px,5.6vw,36px);} #vi[data-n="3"]{font-size:clamp(18px,4.8vw,30px);}
+  .ln + .ln{margin-top:.5em;}
+  .ln .tag{display:block;font-size:11.5px;font-weight:600;color:var(--blue-700);letter-spacing:0;margin-bottom:1px;}
+  .chip-group{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{padding:9px 14px;border-radius:var(--pill);border:none;background:var(--fill);font-size:13.5px;font-weight:500;color:var(--ink-900);font-family:inherit;}
+  .chip.on{background:var(--blue-600);color:#fff;}
+  #ko{font-size:12.5px;color:var(--ink-300);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  #meter{height:4px;margin-top:10px;width:calc(100% - 32px);background:var(--hair);border-radius:var(--pill);overflow:hidden;}
+  #meter i{display:block;height:100%;width:0;background:var(--blue-600);border-radius:var(--pill);}
+  #msg{margin-top:8px;padding:0 16px;font-size:12.5px;color:var(--red);min-height:18px;font-weight:500;}
+  .section-head{padding:6px 18px 8px;font-size:13px;font-weight:600;color:var(--ink-600);}
+  #log{flex:1;overflow:auto;padding:0 16px;}
+  #log:empty::before{content:"통역한 문장이 여기에 차례로 쌓입니다";display:block;text-align:center;color:var(--ink-300);font-size:13px;padding:22px 0;}
+  .row{background:var(--card);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:8px;}
+  .row .v{font-size:clamp(21px,5.6vw,30px);font-weight:600;line-height:1.35;letter-spacing:-0.02em;word-break:break-word;}
+  .row .k{font-size:12px;color:var(--ink-300);margin-top:6px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .row.wait .v{color:var(--ink-300);font-weight:400;font-size:14px;}
+
+  .actions{padding:10px 16px 12px;background:linear-gradient(rgba(245,245,247,0),var(--bg) 30%);}
+  .submit-btn{width:100%;min-height:52px;border:none;border-radius:var(--pill);background:var(--blue-600);color:#fff;font-size:16.5px;font-weight:600;font-family:inherit;}
+  .submit-btn.stop{background:var(--ink-900);}
+  .submit-btn:active{opacity:.85;}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus);}
+
+  /* 탭 — 본 화면(index.html)과 같은 모양. 휴대폰·태블릿은 아래, PC(900px~)는 왼쪽 세로 막대 */
+  .bottom-nav{flex:none;display:flex;background:#FAFAFC;border-top:1px solid rgba(0,0,0,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 4px;min-height:52px;box-sizing:border-box;line-height:normal;color:var(--ink-300);text-decoration:none;font-family:inherit;-webkit-touch-callout:none;}
+  .nav-btn .nic{width:40px;height:28px;display:flex;align-items:center;justify-content:center;}
+  .nav-btn .nic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .nav-btn .nlb{font-size:10.5px;font-weight:500;letter-spacing:-0.01em;}
+  .nav-btn.active{color:var(--blue-600);}
+  @media (min-width:700px){
+    #vi{font-size:clamp(30px,min(5.2vw,6.4vh),58px);} #vi[data-n="2"]{font-size:clamp(24px,min(4.2vw,4.8vh),46px);} #vi[data-n="3"]{font-size:clamp(20px,min(3.4vw,3.6vh),38px);}   /* 가로로 눕힌 태블릿처럼 낮은 화면에서는 높이에 맞춰 줄임 */
+    .row .v{font-size:clamp(24px,3.2vw,34px);}
+  }
+  @media (min-width:900px){
+    #app{padding-left:88px;}
+    .topbar{padding-top:12px;padding-bottom:12px;}
+    .bottom-nav{position:fixed;left:0;top:0;bottom:0;width:88px;flex-direction:column;justify-content:flex-start;gap:4px;padding:84px 10px 12px;border-top:none;border-right:1px solid rgba(0,0,0,.08);}
+    .nav-btn{flex:none;width:100%;min-height:64px;border-radius:12px;padding:10px 2px 8px;}
+    .nav-btn .nlb{font-size:11.5px;}
+    .nav-btn.active{background:var(--blue-100);}
+    .nav-btn:hover{background:rgba(0,0,0,.04);color:var(--ink-900);}
+    .nav-btn.active:hover{background:var(--blue-100);color:var(--blue-600);}
+    .actions{padding-bottom:20px;}
+    dialog.sheet{left:88px;}
+  }
+
+  /* 아래에서 올라오는 시트 */
+  dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88vh;background:#fff;color:inherit;border-radius:20px 20px 0 0;overflow:auto;}
+  dialog.sheet::backdrop{background:rgba(10,16,32,0.5);}
+  .sheet-inner{padding:20px 18px calc(18px + env(safe-area-inset-bottom));}
+  .sheet-inner h4{margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.025em;}
+  .sheet-inner p.desc{margin:0 0 14px;font-size:12.5px;color:var(--ink-600);line-height:1.5;}
+  .field{margin-bottom:13px;}
+  .field label{display:block;font-size:13px;font-weight:500;color:var(--ink-600);margin-bottom:6px;}
+  .field .hint2{display:block;font-size:11.5px;color:var(--ink-400);margin-top:5px;line-height:1.5;}
+  .field input,.field select,.field textarea{width:100%;min-height:44px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+    font-size:16px;font-family:inherit;background:#fff;color:var(--ink-900);-webkit-appearance:none;appearance:none;}
+  .field textarea{resize:vertical;min-height:96px;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue-600);}
+  .sheet-actions{display:flex;gap:8px;margin-top:14px;}
+  .sheet-actions button,.stack button{flex:1;min-height:48px;padding:12px;border:none;border-radius:var(--pill);background:var(--fill);color:var(--ink-900);font-weight:500;font-size:15px;font-family:inherit;}
+  .stack{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+  .sheet-actions .btn-primary,.stack .btn-primary{background:var(--blue-600);color:#fff;font-weight:600;}
+  .steps{background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px 12px 32px;margin:14px 0 0;font-size:13px;line-height:1.7;color:var(--ink-700);}
+  .note{font-size:12.5px;color:var(--blue-700);font-weight:500;min-height:18px;margin-top:10px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <a class="home" href="./" aria-label="안전관리 첫 화면으로">
+      <img class="icon" src="./logo.png" alt="로고">
+      <div>
+        <h1><span class="brand-mark"><b class="m1">S</b><i>.</i><b class="m2">O</b><i>.</i><b class="m3">S</b></span><span class="brand-site" id="brandSite">아이파크무등산스카이포레</span></h1>
+        <div class="sub" id="subLine">TBM 실시간 통역</div>
+      </div>
+    </a>
+    <button type="button" class="top-btn" id="btnSet">설정</button>
+  </div>
+
+  <div class="section">
+    <div class="card" id="stage">
+      <div id="statusRow"><span class="status-pill"><i id="dot"></i><span id="status">대기 중</span></span><span id="clock">00:00</span></div>
+      <div id="vi"></div>
+      <div id="ko">통역 시작을 누르고 말하면 선택한 언어의 자막이 여기에 표시됩니다.</div>
+    </div>
+  </div>
+  <div id="meter"><i></i></div>
+  <div id="msg"></div>
+  <div class="section-head">통역 기록</div>
+  <div id="log"></div>
+
+  <div class="actions">
+    <button type="button" id="btnStart" class="submit-btn">통역 시작</button>
+    <button type="button" id="btnStop" class="submit-btn stop" hidden>종료하고 녹음 저장</button>
+  </div>
+  <nav class="bottom-nav" aria-label="화면 이동">
+    <a class="nav-btn" href="./"><span class="nic"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span class="nlb">대시보드</span></a>
+    <a class="nav-btn" href="./#register"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg></span><span class="nlb">작업등록</span></a>
+    <a class="nav-btn" href="./#status"><span class="nic"><svg viewBox="0 0 24 24"><path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg></span><span class="nlb">작업현황</span></a>
+    <a class="nav-btn" href="./#building"><span class="nic"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="11" height="17" rx="1.5"/><path d="M15 9.5h5v11h-5"/><path d="M7.5 8h4M7.5 12h4M7.5 16h4"/></svg></span><span class="nlb">동별보기</span></a>
+    <a class="nav-btn active" href="./tbm.html" aria-current="page"><span class="nic"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v2.5"/></svg></span><span class="nlb">TBM통역</span></a>
+    <a class="nav-btn" href="./#admin"><span class="nic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><span class="nlb">관리</span></a>
+  </nav>
+</div>
+
+<dialog id="dlgSet" class="sheet"><div class="sheet-inner">
+  <h4>설정</h4>
+  <p class="desc">입력한 내용은 이 기기에만 저장됩니다.</p>
+  <div class="field"><label for="fKey">구글 Gemini API 키</label>
+    <input id="fKey" type="password" autocomplete="off" placeholder="AI Studio에서 발급한 키">
+    <span class="hint2">통역할 때 구글 서버로만 전송되며, 다른 기기와 공유되지 않습니다.</span></div>
+  <div class="field"><label>통역 언어</label>
+    <div class="chip-group" id="fLangs"></div>
+    <span class="hint2">한 번에 3개까지 고를 수 있습니다. 언어가 늘면 글씨가 작아지고 통역이 조금 느려집니다.</span></div>
+  <div class="field"><label for="fModel">모델</label><input id="fModel" type="text" placeholder="gemini-4-hydrogen"></div>
+  <div class="field"><label for="fSite">현장명</label><input id="fSite" type="text" placeholder="아이파크무등산스카이포레"></div>
+  <div class="field"><label for="fGloss">용어집</label>
+    <textarea id="fGloss" placeholder="우마=말비계"></textarea>
+    <span class="hint2">한 줄에 하나씩 '현장 표현=표준 용어'로 적습니다.</span></div>
+  <div class="field"><label for="fSens">마이크 감도</label>
+    <select id="fSens"><option value="0.8">높음 (조용한 곳)</option><option value="1" selected>보통</option><option value="1.6">낮음 (소음이 큰 곳)</option></select></div>
+  <div class="field"><label for="fExt">녹음 파일 확장자</label>
+    <select id="fExt"><option value="auto" selected>자동 (아이폰은 mp4)</option><option value="m4a">m4a</option></select></div>
+  <div class="sheet-actions"><button type="button" id="btnSetClose">닫기</button><button type="button" id="btnSetSave" class="btn-primary">저장</button></div>
+</div></dialog>
+
+<dialog id="dlgEnd" class="sheet"><div class="sheet-inner">
+  <h4>통역을 마쳤습니다</h4>
+  <p class="desc" id="endInfo"></p>
+  <div class="stack">
+    <button type="button" id="btnSaveAudio" class="btn-primary">녹음 파일 저장</button>
+    <button type="button" id="btnCopyKo">한국어 기록 복사</button>
+    <button type="button" id="btnSaveTxt">한국어·번역 기록 저장</button>
+  </div>
+  <ol class="steps">
+    <li>녹음 파일 저장을 누르고 '파일에 저장'을 선택합니다.</li>
+    <li>I-SAFETY 앱의 TBM 일지에서 음성파일을 눌러 저장한 파일을 선택합니다.</li>
+    <li>저장하기를 누릅니다.</li>
+  </ol>
+  <div class="note" id="endMsg"></div>
+  <div class="sheet-actions"><button type="button" id="btnEndClose">닫기</button></div>
+</div></dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LS = 'tbm-interpreter-v1';
+  const API_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+  const TARGET_RATE = 16000;
+  const cfg = Object.assign({ key:'', model:'gemini-4-hydrogen', site:'아이파크무등산스카이포레', gloss:'우마=말비계', sens:'1', ext:'auto', langs:['vi'] },
+    JSON.parse(localStorage.getItem(LS) || '{}'));
+
+  const st = { running:false, stream:null, ctx:null, node:null, src:null, rec:null, chunks:[], mime:'', startedAt:0, timer:null,
+    segs:[], pending:0, noise:0.004, inSpeech:false, speechBuf:[], speechLen:0, silence:0, preroll:[], prerollLen:0,
+    blob:null, fileName:'', wake:null, ratio:1 };
+
+  const LANGS = {
+    vi:['베트남어','Tiếng Việt'], zh:['중국어','中文'], my:['미얀마어','မြန်မာဘာသာ'], th:['태국어','ภาษาไทย'], km:['캄보디아어','ភាសាខ្មែរ'],
+    uz:['우즈베크어','Oʻzbekcha'], ru:['러시아어','Русский'], ne:['네팔어','नेपाली'], id:['인도네시아어','Bahasa Indonesia'], mn:['몽골어','Монгол'], en:['영어','English']
+  };
+  const LANG_NOTE = { zh:'중국어 간체', uz:'우즈베크어 라틴 문자' };
+  const MAX_LANGS = 3;
+  cfg.langs = (Array.isArray(cfg.langs) ? cfg.langs : ['vi']).filter(c => LANGS[c]).slice(0, MAX_LANGS);
+  if (!cfg.langs.length) cfg.langs = ['vi'];
+  let pick = cfg.langs.slice();
+  function renderLines(el, tr, langs) {
+    el.textContent = '';
+    const use = langs.filter(c => tr[c]);
+    for (const c of use) {
+      const d = document.createElement('div'); d.className = 'ln'; d.lang = c;
+      if (langs.length > 1) { const t = document.createElement('span'); t.className = 'tag'; t.lang = 'ko'; t.textContent = LANGS[c][0]; d.appendChild(t); }
+      d.appendChild(document.createTextNode(tr[c])); el.appendChild(d);
+    }
+  }
+  function drawChips() {
+    const box = $('fLangs'); box.textContent = '';
+    for (const c in LANGS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (pick.includes(c) ? ' on' : ''); b.textContent = LANGS[c][0];
+      b.onclick = () => { if (pick.includes(c)) { if (pick.length > 1) pick = pick.filter(x => x !== c); } else if (pick.length < MAX_LANGS) pick.push(c); else msgSet('언어는 3개까지 고를 수 있습니다.'); drawChips(); };
+      box.appendChild(b);
+    }
+  }
+  function msgSet(t) { const h2 = $('fLangs').nextElementSibling; h2.textContent = t; }
+  function showIdle() {
+    $('vi').dataset.n = cfg.langs.length;
+    renderLines($('vi'), Object.fromEntries(cfg.langs.map(c => [c, LANGS[c][1]])), cfg.langs);
+  }
+  function applyCfg() {
+    $('subLine').textContent = 'TBM 실시간 통역 · 한국어 → ' + cfg.langs.map(c => LANGS[c][0]).join('·');
+    if (!st.running && !st.segs.length) showIdle();
+    $('brandSite').textContent = cfg.site;
+  }
+  function msg(t) { $('msg').textContent = t || ''; }
+  function setStatus(t, cls) { $('status').textContent = t; $('dot').className = cls || ''; }
+
+  // ---------- 설정 ----------
+  $('btnSet').onclick = () => {
+    $('fKey').value = cfg.key; $('fModel').value = cfg.model; $('fSite').value = cfg.site;
+    $('fGloss').value = cfg.gloss; $('fSens').value = cfg.sens; $('fExt').value = cfg.ext;
+    pick = cfg.langs.slice(); drawChips();
+    $('dlgSet').showModal();
+  };
+  $('btnSetClose').onclick = () => $('dlgSet').close();
+  $('btnSetSave').onclick = () => {
+    cfg.key = $('fKey').value.trim(); cfg.model = $('fModel').value.trim() || 'gemini-4-hydrogen';
+    cfg.site = $('fSite').value.trim(); if (!st.running) cfg.langs = pick.slice(); cfg.gloss = $('fGloss').value; cfg.sens = $('fSens').value; cfg.ext = $('fExt').value;
+    localStorage.setItem(LS, JSON.stringify(cfg)); applyCfg(); $('dlgSet').close(); msg('');
+  };
+
+  // ---------- 음성 구간 처리 ----------
+  function downsample(f32, ratio) {
+    if (ratio === 1) return new Float32Array(f32);
+    const n = Math.floor(f32.length / ratio), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor(i * ratio), b = Math.min(f32.length, Math.floor((i + 1) * ratio));
+      let s = 0; for (let j = a; j < b; j++) s += f32[j];
+      out[i] = s / Math.max(1, b - a);
+    }
+    return out;
+  }
+  function toWavBase64(parts, total) {
+    const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, TARGET_RATE, true); v.setUint32(28, TARGET_RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, total * 2, true);
+    let o = 44;
+    for (const p of parts) for (let i = 0; i < p.length; i++) { const x = Math.max(-1, Math.min(1, p[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; }
+    const u8 = new Uint8Array(buf); let bin = '';
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function onAudio(input) {
+    let s = 0; for (let i = 0; i < input.length; i++) s += input[i] * input[i];
+    const rms = Math.sqrt(s / input.length);
+    $('meter').firstElementChild.style.width = Math.min(100, rms * 500) + '%';
+    const frame = downsample(input, st.ratio);
+    const dur = frame.length / TARGET_RATE;
+    const thr = Math.max(0.012, st.noise * 3) * parseFloat(cfg.sens);
+    const loud = rms > thr;
+    if (!loud) st.noise = st.noise * 0.95 + rms * 0.05;
+
+    if (!st.inSpeech) {
+      st.preroll.push(frame); st.prerollLen += frame.length;
+      while (st.prerollLen > TARGET_RATE * 0.4 && st.preroll.length > 1) st.prerollLen -= st.preroll.shift().length;
+      if (loud) {
+        st.inSpeech = true; st.speechBuf = st.preroll; st.speechLen = st.prerollLen; st.preroll = []; st.prerollLen = 0; st.silence = 0; st.voiced = dur;
+        setStatus('말하는 중', 'speech');
+      }
+      return;
+    }
+    st.speechBuf.push(frame); st.speechLen += frame.length;
+    if (loud) { st.silence = 0; st.voiced += dur; } else st.silence += dur;
+    const total = st.speechLen / TARGET_RATE;
+    if (st.silence >= 0.8 || total >= 12) flushSpeech();
+  }
+  function flushSpeech() {
+    if (!st.inSpeech) return;
+    const parts = st.speechBuf, len = st.speechLen, voiced = st.voiced;
+    st.inSpeech = false; st.speechBuf = []; st.speechLen = 0; st.silence = 0;
+    if (st.running) setStatus('듣는 중', 'on');
+    if (voiced < 0.35) return;               // 너무 짧은 소리는 버림
+    sendSegment(toWavBase64(parts, len));
+  }
+
+  // ---------- 구글 API 호출 ----------
+  function buildPrompt(langs) {
+    const g = cfg.gloss.split('\n').map(x => x.trim()).filter(x => x.includes('='))
+      .map(x => { const [a, b] = x.split('='); return `- "${a.trim()}" → "${b.trim()}"`; }).join('\n');
+    const list = langs.map(c => `${c}(${LANG_NOTE[c] || LANGS[c][0]})`).join(', ');
+    return [
+      '이 음성은 한국 건설 현장의 작업 전 안전회의(TBM)에서 관리자가 한 말이다.',
+      '1) ko: 한국어로 정확히 받아쓴다. 아래 용어집의 왼쪽 표현(현장 은어, 잘못 들린 표현)은 오른쪽 표준 용어로 바꿔 쓴다.',
+      '2) ko를 다음 언어로 각각 번역해 같은 이름의 항목에 넣는다: ' + list + '.',
+      '   그 나라 출신 근로자가 바로 이해할 수 있는 짧고 분명한 문장으로 쓴다. 숫자, 동, 층, 장비 이름은 빠뜨리지 않는다.',
+      '말소리가 없거나 알아들을 수 없으면 모든 항목을 빈 문자열로 둔다. 들리지 않은 내용을 지어내지 않는다.',
+      g ? '용어집:\n' + g : ''
+    ].join('\n');
+  }
+  function extractText(j) {
+    if (typeof j.output_text === 'string') return j.output_text;
+    const out = [];
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o)) return o.forEach(walk);
+      if (o.type === 'text' && typeof o.text === 'string') out.push(o.text);
+      for (const k in o) if (k !== 'input') walk(o[k]);
+    })(j);
+    return out.join('');
+  }
+  async function translate(b64, langs) {
+    const props = { ko: { type: 'string' } }; for (const c of langs) props[c] = { type: 'string' };
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': cfg.key, 'Content-Type': 'application/json' },   // Api-Revision 헤더는 브라우저 호출에서 거부되어 넣지 않음
+      body: JSON.stringify({
+        model: cfg.model, store: false,
+        input: [{ type: 'text', text: buildPrompt(langs) }, { type: 'audio', data: b64, mime_type: 'audio/wav' }],
+        response_format: { type: 'text', mime_type: 'application/json', schema: { type: 'object', properties: props, required: ['ko', ...langs] } }
+      })
+    });
+    let j = await res.json().catch(() => ({}));
+    if (Array.isArray(j)) j = j[0] || {};
+    if (!res.ok) throw new Error((j.error && j.error.message) || ('오류 ' + res.status));
+    const t = extractText(j).replace(/^```(?:json)?|```$/g, '').trim();
+    const o = JSON.parse(t), tr = {};
+    for (const c of langs) tr[c] = String(o[c] || '').trim();
+    return { ko: String(o.ko || '').trim(), tr };
+  }
+  async function sendSegment(b64) {
+    const langs = st.langs;
+    const seg = { ko: '', tr: {}, done: false, el: document.createElement('div') };
+    seg.el.className = 'row wait'; seg.el.innerHTML = '<div class="v">번역 중…</div><div class="k"></div>';
+    $('log').prepend(seg.el); st.segs.push(seg); st.pending++;
+    try {
+      const r = await translate(b64, langs);
+      seg.ko = r.ko; seg.tr = r.tr;
+      if (!r.ko && !langs.some(c => r.tr[c])) seg.el.remove();
+      else {
+        seg.el.className = 'row'; renderLines(seg.el.children[0], r.tr, langs); seg.el.children[1].textContent = r.ko;
+        const idx = st.segs.indexOf(seg);
+        if (idx >= (st.shown ?? -1)) { st.shown = idx; renderLines($('vi'), r.tr, langs); $('ko').textContent = r.ko; }
+      }
+      msg('');
+    } catch (e) {
+      seg.el.children[0].textContent = '번역 실패'; seg.el.children[1].textContent = String(e.message || e);
+      msg('번역 요청 실패: ' + (e.message || e));
+    } finally { seg.done = true; st.pending--; }
+  }
+
+  // ---------- 시작 / 종료 ----------
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    for (const m of ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) if (MediaRecorder.isTypeSupported(m)) return m;
+    return '';
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  async function startWithStream(stream) {
+    st.stream = stream; st.langs = cfg.langs.slice(); $('vi').dataset.n = st.langs.length; st.segs = []; st.shown = -1; window.__tbmSaved = false; st.chunks = []; st.blob = null; $('log').innerHTML = '';
+    const mime = pickMime();
+    if (mime === null) throw new Error('이 브라우저는 녹음 기능을 지원하지 않습니다.');
+    st.rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
+    st.mime = st.rec.mimeType || mime;
+    st.rec.ondataavailable = e => { if (e.data && e.data.size) st.chunks.push(e.data); };
+    st.rec.start(1000);
+
+    st.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await st.ctx.resume();
+    st.ratio = st.ctx.sampleRate / TARGET_RATE;
+    st.src = st.ctx.createMediaStreamSource(stream);
+    st.node = st.ctx.createScriptProcessor(4096, 1, 1);
+    const mute = st.ctx.createGain(); mute.gain.value = 0;
+    st.node.onaudioprocess = e => { if (st.running) onAudio(e.inputBuffer.getChannelData(0)); };
+    st.src.connect(st.node); st.node.connect(mute); mute.connect(st.ctx.destination);
+
+    st.running = true; st.startedAt = Date.now(); st.inSpeech = false; st.preroll = []; st.prerollLen = 0;
+    st.timer = setInterval(() => { const s = Math.floor((Date.now() - st.startedAt) / 1000); $('clock').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60); }, 500);
+    try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    $('btnStart').hidden = true; $('btnStop').hidden = false; setStatus('듣는 중', 'on');
+    $('vi').textContent = '…'; $('ko').textContent = '';
+  }
+  $('btnStart').onclick = async () => {
+    if (!cfg.key) { msg('먼저 설정에서 구글 API 키를 입력해 주십시오.'); $('btnSet').click(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      await startWithStream(stream);
+    } catch (e) { msg('마이크를 사용할 수 없습니다: ' + (e.message || e)); }
+  };
+  async function stop() {
+    if (!st.running) return;
+    flushSpeech(); st.running = false; clearInterval(st.timer);
+    setStatus('마무리 중', '');
+    await new Promise(r => { st.rec.onstop = r; st.rec.stop(); });
+    st.stream.getTracks().forEach(t => t.stop());
+    try { st.node.disconnect(); st.src.disconnect(); await st.ctx.close(); } catch (e) {}
+    try { st.wake && st.wake.release(); } catch (e) {}
+    const type = (st.mime || 'audio/webm').split(';')[0];
+    let ext = type.includes('mp4') ? 'mp4' : type.includes('webm') ? 'webm' : 'm4a';
+    if (cfg.ext === 'm4a' && ext === 'mp4') ext = 'm4a';
+    const d = new Date(st.startedAt);
+    st.fileName = `TBM_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+    st.blob = new Blob(st.chunks, { type });
+    const sec = Math.round((Date.now() - st.startedAt) / 1000);
+    $('endInfo').textContent = `${st.fileName} · ${(st.blob.size / 1048576).toFixed(2)}MB · ${pad(Math.floor(sec / 60))}분 ${pad(sec % 60)}초`;
+    $('endMsg').textContent = st.pending ? '남은 번역을 마무리하는 중입니다.' : '';
+    $('btnStart').hidden = false; $('btnStop').hidden = true; setStatus('종료', '');
+    $('meter').firstElementChild.style.width = '0';
+    if (!$('dlgEnd').open) $('dlgEnd').showModal();
+    const t0 = Date.now(); while (st.pending && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300));
+    if ($('endMsg').textContent.startsWith('남은')) $('endMsg').textContent = '';
+  }
+  $('btnStop').onclick = stop;
+  $('btnEndClose').onclick = () => $('dlgEnd').close();
+
+  // ---------- 저장 / 복사 ----------
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  async function saveFile(blob, name) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return '공유 창에서 저장 위치를 선택했습니다.'; }
+      catch (e) { if (e.name === 'AbortError') return '저장을 취소했습니다.'; }
+    }
+    download(blob, name); return '다운로드 폴더에 저장했습니다: ' + name;
+  }
+  const koText = () => st.segs.filter(s => s.ko).map(s => s.ko).join('\n');
+  $('btnSaveAudio').onclick = async () => { if (st.blob) { $('endMsg').textContent = await saveFile(st.blob, st.fileName); window.__tbmSaved = true; } };
+  $('btnCopyKo').onclick = async () => {
+    const t = koText(); if (!t) { $('endMsg').textContent = '복사할 기록이 없습니다.'; return; }
+    try { await navigator.clipboard.writeText(t); $('endMsg').textContent = '한국어 기록을 복사했습니다. I-SAFETY의 요인 및 관리방안 칸에 붙여 넣을 수 있습니다.'; }
+    catch (e) { $('endMsg').textContent = '복사에 실패했습니다. 기록 파일 저장을 이용해 주십시오.'; }
+  };
+  $('btnSaveTxt').onclick = async () => {
+    const body = st.segs.filter(s => s.ko).map((s, i) => `${i + 1}. ${s.ko}\n` + st.langs.filter(c => s.tr[c]).map(c => `   [${LANGS[c][0]}] ${s.tr[c]}`).join('\n')).join('\n\n');
+    const blob = new Blob([`${cfg.site} TBM 통역 기록 (${st.fileName})\n\n${body}\n`], { type: 'text/plain' });
+    $('endMsg').textContent = await saveFile(blob, st.fileName.replace(/\.\w+$/, '.txt'));
+  };
+  window.addEventListener('beforeunload', e => { if (st.running || (st.blob && !window.__tbmSaved)) { e.preventDefault(); e.returnValue = ''; } });
+
+  // 통역 중이거나 녹음을 저장하기 전에 다른 화면으로 나가면 녹음이 사라지므로 막거나 한 번 확인합니다
+  document.querySelectorAll('.topbar a.home, .bottom-nav a').forEach(a => a.addEventListener('click', e => {
+    if (a.classList.contains('active')) { e.preventDefault(); return; }
+    if (st.running) { e.preventDefault(); msg('통역 중입니다. 먼저 아래의 종료 버튼을 눌러 주십시오.'); }
+    else if (st.blob && !window.__tbmSaved && !confirm('녹음 파일을 아직 저장하지 않았습니다. 저장하지 않고 나가시겠습니까?')) e.preventDefault();
+  }));
+
+  applyCfg();
+  window.__tbm = { st, cfg, startWithStream, stop, koText };   // 점검용
+})();
+</script>
+</body>
+</html>
