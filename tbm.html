@@ -122,7 +122,27 @@
   .sheet-actions .btn-primary,.stack .btn-primary{background:var(--blue-600);color:#fff;font-weight:600;}
   .steps{background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px 12px 32px;margin:14px 0 0;font-size:13px;line-height:1.7;color:var(--ink-700);}
   .note{font-size:12.5px;color:var(--blue-700);font-weight:500;min-height:18px;margin-top:10px;line-height:1.5;}
+  /* 자막 공유 */
+  .share{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:14px;padding:8px 8px 8px 14px;margin-top:8px;}
+  .share #viewers{font-size:13px;color:var(--ink-700);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .share #viewers.live{color:var(--blue-700);font-weight:600;}
+  .share button{flex-shrink:0;border:none;background:var(--fill);color:var(--ink-900);border-radius:var(--pill);padding:8px 14px;font-size:13.5px;font-weight:500;font-family:inherit;}
+  #qrBox{display:flex;justify-content:center;padding:6px 0 10px;}
+  #qrBox svg{width:min(66vw,280px);height:auto;display:block;}
+  .qr-url{font-size:12.5px;color:var(--ink-600);text-align:center;word-break:break-all;margin-bottom:6px;}
+  #printArea{display:none;}
+  @media print{
+    body > *:not(#printArea){display:none !important;}
+    #printArea{display:block;text-align:center;padding:16mm 10mm;color:#000;}
+    #printArea h2{font-size:26pt;margin:0 0 4mm;} #printArea p{font-size:14pt;margin:2mm 0;line-height:1.5;}
+    #printArea svg{width:110mm;height:auto;margin:8mm auto;display:block;}
+    #printArea .u{font-size:11pt;word-break:break-all;}
+  }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 <div id="app">
@@ -146,6 +166,7 @@
     </div>
   </div>
   <div id="meter"><i></i></div>
+  <div class="section" style="padding-top:0;"><div class="share"><span id="viewers">근로자 자막 화면</span><button type="button" id="btnQr">자막 QR</button></div></div>
   <div id="msg"></div>
   <div class="section-head">통역 기록</div>
   <div id="log"></div>
@@ -173,7 +194,7 @@
   <div class="field"><label>통역 언어</label>
     <div class="chip-group" id="fLangs"></div>
     <span class="hint2">한 번에 3개까지 고를 수 있습니다. 언어가 늘면 글씨가 작아지고 통역이 조금 느려집니다.</span></div>
-  <div class="field"><label for="fModel">모델</label><input id="fModel" type="text" placeholder="gemini-4-hydrogen"></div>
+  <div class="field"><label for="fModel">모델</label><input id="fModel" type="text" placeholder="gemini-3.5-flash-lite"></div>
   <div class="field"><label for="fSite">현장명</label><input id="fSite" type="text" placeholder="아이파크무등산스카이포레"></div>
   <div class="field"><label for="fGloss">용어집</label>
     <textarea id="fGloss" placeholder="우마=말비계"></textarea>
@@ -184,6 +205,31 @@
     <select id="fExt"><option value="auto" selected>자동 (아이폰은 mp4)</option><option value="m4a">m4a</option></select></div>
   <div class="sheet-actions"><button type="button" id="btnSetClose">닫기</button><button type="button" id="btnSetSave" class="btn-primary">저장</button></div>
 </div></dialog>
+
+<dialog id="dlgQr" class="sheet"><div class="sheet-inner">
+  <h4>근로자 자막 화면</h4>
+  <p class="desc">근로자가 휴대폰 카메라로 찍으면 자막 화면이 열립니다. 앱 설치, 로그인, API 키가 필요 없습니다. 주소는 항상 같으므로 한 번 인쇄해 붙여 두면 됩니다.</p>
+  <div id="qrBox"></div>
+  <div class="qr-url" id="qrUrl"></div>
+  <div class="stack">
+    <button type="button" id="btnQrCopy">주소 복사</button>
+    <button type="button" id="btnQrPrint">QR 인쇄</button>
+  </div>
+  <div class="note" id="qrMsg"></div>
+  <div class="sheet-actions"><button type="button" id="btnQrClose">닫기</button></div>
+</div></dialog>
+
+<dialog id="dlgRole" class="sheet"><div class="sheet-inner">
+  <h4>TBM 통역</h4>
+  <p class="desc">이 화면은 관리자가 통역을 실행하는 화면입니다. 자막만 보려면 자막 보기를 눌러 주세요.</p>
+  <div class="stack">
+    <button type="button" id="btnRoleView" class="btn-primary">자막 보기</button>
+    <button type="button" id="btnRoleAdmin">통역 실행 (관리자용, API 키 필요)</button>
+  </div>
+  <div class="sheet-actions"><button type="button" id="btnRoleClose">닫기</button></div>
+</div></dialog>
+
+<div id="printArea"></div>
 
 <dialog id="dlgEnd" class="sheet"><div class="sheet-inner">
   <h4>통역을 마쳤습니다</h4>
@@ -208,8 +254,11 @@
   const LS = 'tbm-interpreter-v1';
   const API_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
   const TARGET_RATE = 16000;
-  const cfg = Object.assign({ key:'', model:'gemini-4-hydrogen', site:'아이파크무등산스카이포레', gloss:'우마=말비계', sens:'1', ext:'auto', langs:['vi'] },
+  const cfg = Object.assign({ key:'', model:'gemini-3.5-flash-lite', site:'아이파크무등산스카이포레', gloss:'우마=말비계', sens:'1', ext:'auto', langs:['vi'] },
     JSON.parse(localStorage.getItem(LS) || '{}'));
+  // 예전 기본 모델은 사용량이 몰리면 자주 거절되어, 빠른 모델로 바꿉니다
+  if (cfg.model === 'gemini-4-' + 'hydrogen') { cfg.model = 'gemini-3.5-flash-lite'; try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} }
+  const FALLBACK_MODEL = 'gemini-3.6-flash';
 
   const st = { running:false, stream:null, ctx:null, node:null, src:null, rec:null, chunks:[], mime:'', startedAt:0, timer:null,
     segs:[], pending:0, noise:0.004, inSpeech:false, speechBuf:[], speechLen:0, silence:0, preroll:[], prerollLen:0,
@@ -263,7 +312,7 @@
   };
   $('btnSetClose').onclick = () => $('dlgSet').close();
   $('btnSetSave').onclick = () => {
-    cfg.key = $('fKey').value.trim(); cfg.model = $('fModel').value.trim() || 'gemini-4-hydrogen';
+    cfg.key = $('fKey').value.trim(); cfg.model = $('fModel').value.trim() || 'gemini-3.5-flash-lite';
     cfg.site = $('fSite').value.trim(); if (!st.running) cfg.langs = pick.slice(); cfg.gloss = $('fGloss').value; cfg.sens = $('fSens').value; cfg.ext = $('fExt').value;
     localStorage.setItem(LS, JSON.stringify(cfg)); applyCfg(); $('dlgSet').close(); msg('');
   };
@@ -350,22 +399,37 @@
     })(j);
     return out.join('');
   }
+  const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+  function friendlyError(status, j) {
+    const m = (j && j.error && j.error.message) || '';
+    if (status === 503 || status === 500 || status === 502 || status === 504) return '구글 서버가 붐빕니다. 잠시 후 다시 말씀해 주세요.';
+    if (status === 429) return '사용 한도에 걸렸습니다. 1분쯤 뒤에 다시 말씀해 주세요.';
+    if (status === 401 || status === 403 || /api key/i.test(m)) return 'API 키가 올바르지 않습니다. 설정에서 키를 확인해 주세요.';
+    return m || ('오류 ' + status);
+  }
   async function translate(b64, langs) {
     const props = { ko: { type: 'string' } }; for (const c of langs) props[c] = { type: 'string' };
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': cfg.key, 'Content-Type': 'application/json' },   // Api-Revision 헤더는 브라우저 호출에서 거부되어 넣지 않음
-      body: JSON.stringify({
-        model: cfg.model, store: false,
-        input: [{ type: 'text', text: buildPrompt(langs) }, { type: 'audio', data: b64, mime_type: 'audio/wav' }],
-        response_format: { type: 'text', mime_type: 'application/json', schema: { type: 'object', properties: props, required: ['ko', ...langs] } }
-      })
-    });
-    let j = await res.json().catch(() => ({}));
-    if (Array.isArray(j)) j = j[0] || {};
-    if (!res.ok) throw new Error((j.error && j.error.message) || ('오류 ' + res.status));
-    const t = extractText(j).replace(/^```(?:json)?|```$/g, '').trim();
-    const o = JSON.parse(t), tr = {};
+    const call = async model => {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': cfg.key, 'Content-Type': 'application/json' },   // Api-Revision 헤더는 브라우저 호출에서 거부되어 넣지 않음
+        body: JSON.stringify({
+          model, store: false,
+          input: [{ type: 'text', text: buildPrompt(langs) }, { type: 'audio', data: b64, mime_type: 'audio/wav' }],
+          response_format: { type: 'text', mime_type: 'application/json', schema: { type: 'object', properties: props, required: ['ko', ...langs] } }
+        })
+      });
+      let j = await res.json().catch(() => ({}));
+      if (Array.isArray(j)) j = j[0] || {};
+      return { res, j };
+    };
+    const busy = r => [500, 502, 503, 504].includes(r.res.status);
+    let r = await call(cfg.model);
+    if (busy(r)) { await sleepMs(1000); r = await call(cfg.model); }            // 사용량 몰림: 1초 뒤 한 번 더
+    if (busy(r) && cfg.model !== FALLBACK_MODEL) r = await call(FALLBACK_MODEL);   // 그래도 안 되면 다른 모델로 한 번 더
+    if (!r.res.ok) throw new Error(friendlyError(r.res.status, r.j));
+    const tx = extractText(r.j).replace(/^```(?:json)?|```$/g, '').trim();
+    const o = JSON.parse(tx), tr = {};
     for (const c of langs) tr[c] = String(o[c] || '').trim();
     return { ko: String(o.ko || '').trim(), tr };
   }
@@ -380,15 +444,125 @@
       if (!r.ko && !langs.some(c => r.tr[c])) seg.el.remove();
       else {
         seg.el.className = 'row'; renderLines(seg.el.children[0], r.tr, langs); seg.el.children[1].textContent = r.ko;
+        fbPush(st.segs.indexOf(seg), seg);
         const idx = st.segs.indexOf(seg);
         if (idx >= (st.shown ?? -1)) { st.shown = idx; renderLines($('vi'), r.tr, langs); $('ko').textContent = r.ko; }
       }
       msg('');
     } catch (e) {
       seg.el.children[0].textContent = '번역 실패'; seg.el.children[1].textContent = String(e.message || e);
-      msg('번역 요청 실패: ' + (e.message || e));
+      msg(String(e.message || e));
     } finally { seg.done = true; st.pending--; }
   }
+
+  // ---------- 자막 공유 (live.html이 읽는 자리) ----------
+  // index.html과 같은 데이터베이스를 씁니다. 올리는 것은 문장(글자)뿐이며 녹음과 API 키는 올리지 않습니다.
+  const firebaseConfig = {
+  apiKey: "AIzaSyDNNXP5TS48B_HUsldZS6wsk4hiz7Fut98",
+  authDomain: "safety-hdc-hakdong4.firebaseapp.com",
+  databaseURL: "https://safety-hdc-hakdong4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "safety-hdc-hakdong4",
+  storageBucket: "safety-hdc-hakdong4.firebasestorage.app",
+  messagingSenderId: "1038141994542",
+  appId: "1:1038141994542:web:5c493bcb9b4f14d64d91bf"
+};
+  const LIVE_URL = new URL('live.html', location.href.split(/[?#]/)[0]).href;
+  const fb = { ready:null, db:null, uid:'', on:false, starting:false, queue:[], viewers:0, conn:null };
+  const TS = () => firebase.database.ServerValue.TIMESTAMP;
+  function drawShare(note) {
+    const el = $('viewers');
+    el.classList.toggle('live', fb.on);
+    el.textContent = note || (fb.on ? '자막 공유 중 · 보는 사람 ' + fb.viewers + '명' : '근로자 자막 화면');
+  }
+  function fbInit() {
+    if (fb.ready) return fb.ready;
+    fb.ready = new Promise(resolve => {
+      try {
+        if (typeof firebase === 'undefined') return resolve(false);
+        firebase.initializeApp(firebaseConfig);
+        fb.db = firebase.database();
+        firebase.auth().onAuthStateChanged(u => {
+          if (!u || fb.uid) return;
+          fb.uid = u.uid;
+          fb.db.ref('tbmLive/viewers').on('value', s => { fb.viewers = s.numChildren(); if (fb.on) drawShare(); }, () => {});
+          resolve(true);
+        });
+        firebase.auth().signInAnonymously().catch(() => resolve(false));
+        setTimeout(() => resolve(!!fb.uid), 8000);
+      } catch (e) { resolve(false); }
+    });
+    return fb.ready;
+  }
+  async function fbStart() {
+    fb.on = false; fb.starting = true; fb.queue = [];
+    try {
+      if (!(await fbInit())) throw new Error('연결 실패');
+      const cur = fb.db.ref('tbmLive/current');
+      const c = (await cur.get()).val();
+      const fresh = c && c.live && Date.now() - (c.startedAt || 0) < 3 * 3600 * 1000;
+      if (fresh && c.owner && c.owner !== fb.uid && !confirm('다른 기기에서 통역이 진행 중입니다.\n이 기기의 통역으로 자막 화면을 바꾸시겠습니까?')) {
+        fb.starting = false; fb.queue = []; drawShare('자막 공유 안 함 (다른 기기가 통역 중)'); return;
+      }
+      await fb.db.ref('tbmLive/segs').remove();                 // 지난 통역 문장은 새 통역을 시작할 때 지웁니다
+      await cur.set({ site: cfg.site, langs: st.langs, live: true, owner: fb.uid, startedAt: TS() });
+      fb.on = true;
+      // 연결이 끊기면 '진행 중' 표시를 내리고, 다시 붙으면 올립니다
+      fb.conn = fb.db.ref('.info/connected');
+      fb.conn.on('value', s => { if (s.val() && fb.on) { cur.onDisconnect().update({ live: false }); cur.update({ live: true }); } });
+      const q = fb.queue; fb.queue = []; fb.starting = false;
+      q.forEach(([i, seg]) => fbPush(i, seg));
+      drawShare();
+    } catch (e) {
+      fb.starting = false; fb.queue = [];
+      drawShare('자막 공유 실패 · 통역은 계속됩니다');
+      console.warn('자막 공유 실패', e);
+    }
+  }
+  function fbPush(i, seg) {
+    if (fb.starting) { fb.queue.push([i, seg]); return; }
+    if (!fb.on || i < 0) return;
+    fb.db.ref('tbmLive/segs/s' + String(i).padStart(5, '0')).set({ t: TS(), ko: seg.ko, tr: seg.tr }).catch(() => {});
+  }
+  function fbStop() {
+    if (!fb.on) { if (!fb.starting) drawShare(); return; }
+    fb.on = false;
+    try {
+      const cur = fb.db.ref('tbmLive/current');
+      if (fb.conn) { fb.conn.off(); fb.conn = null; }
+      cur.onDisconnect().cancel(); cur.update({ live: false, endedAt: TS() }).catch(() => {});
+    } catch (e) {}
+    drawShare();
+  }
+  function qrSvg() {
+    if (typeof qrcode === 'undefined') return '';
+    const q = qrcode(0, 'M'); q.addData(LIVE_URL); q.make();
+    return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  $('btnQr').onclick = () => {
+    const svg = qrSvg();
+    if (svg) $('qrBox').innerHTML = svg; else $('qrBox').textContent = 'QR코드를 만들지 못했습니다. 아래 주소를 알려 주세요.';
+    $('qrUrl').textContent = LIVE_URL; $('qrMsg').textContent = '';
+    $('dlgQr').showModal();
+  };
+  $('btnQrClose').onclick = () => $('dlgQr').close();
+  $('btnQrCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(LIVE_URL); $('qrMsg').textContent = '주소를 복사했습니다.'; }
+    catch (e) { $('qrMsg').textContent = '복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요.'; }
+  };
+  $('btnQrPrint').onclick = () => {
+    const p = $('printArea'); p.textContent = '';
+    const h = document.createElement('h2'); h.textContent = 'TBM 실시간 자막';
+    const a = document.createElement('p'); a.textContent = '휴대폰 카메라로 QR코드를 찍으면 자막이 열립니다';
+    const b = document.createElement('p'); b.textContent = 'Quét mã QR bằng camera điện thoại · 请用手机相机扫描二维码 · Scan the QR code with your phone camera';
+    const q = document.createElement('div'); q.innerHTML = qrSvg();
+    const u = document.createElement('p'); u.className = 'u'; u.textContent = LIVE_URL;
+    const s = document.createElement('p'); s.textContent = cfg.site;
+    p.append(h, a, b, q, u, s);
+    window.print();
+  };
+  $('btnRoleView').onclick = () => { location.href = LIVE_URL; };
+  $('btnRoleAdmin').onclick = () => { $('dlgRole').close(); $('btnSet').click(); };
+  $('btnRoleClose').onclick = () => $('dlgRole').close();
 
   // ---------- 시작 / 종료 ----------
   function pickMime() {
@@ -420,9 +594,10 @@
     try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
     $('btnStart').hidden = true; $('btnStop').hidden = false; setStatus('듣는 중', 'on');
     $('vi').textContent = '…'; $('ko').textContent = '';
+    fbStart();   // 자막 공유는 따로 진행: 실패해도 통역과 녹음은 계속됩니다
   }
   $('btnStart').onclick = async () => {
-    if (!cfg.key) { msg('먼저 설정에서 구글 API 키를 입력해 주십시오.'); $('btnSet').click(); return; }
+    if (!cfg.key) { $('dlgRole').showModal(); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
       await startWithStream(stream);
@@ -450,6 +625,7 @@
     if (!$('dlgEnd').open) $('dlgEnd').showModal();
     const t0 = Date.now(); while (st.pending && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300));
     if ($('endMsg').textContent.startsWith('남은')) $('endMsg').textContent = '';
+    fbStop();
   }
   $('btnStop').onclick = stop;
   $('btnEndClose').onclick = () => $('dlgEnd').close();
@@ -489,7 +665,8 @@
   }));
 
   applyCfg();
-  window.__tbm = { st, cfg, startWithStream, stop, koText };   // 점검용
+  if (!cfg.key) $('dlgRole').showModal();   // 키가 없는 기기(근로자, 협력업체)는 자막 보기로 안내
+  window.__tbm = { st, cfg, fb, startWithStream, stop, koText };   // 점검용
 })();
 </script>
 </body>

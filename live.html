@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TBM 실시간 자막 | 아이파크무등산스카이포레</title>
+<meta name="theme-color" content="#F9F9F9">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* 색·모양은 안전관리 본 화면(index.html), 통역 화면(tbm.html)과 같은 값을 씁니다 */
+  :root{
+    --blue-700:#0066CC; --blue-600:#0071E3;
+    --ink-900:#1D1D1F; --ink-700:#424245; --ink-600:#6E6E73; --ink-300:#86868B;
+    --brand-red:#F01428;
+    --bg:#F5F5F7; --card:#FFFFFF; --line:#D2D2D7; --hair:#E8E8ED; --fill:#E8E8ED;
+    --red:#E30000; --amber:#BF4800; --amber-bg:#FFF4E8; --green:#008009; --green-fill:#03A10E;
+    --radius-lg:18px; --pill:980px; --focus:0 0 0 3px rgba(0,125,250,.45);
+    --fs:1;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic",
+      "Noto Sans Myanmar", "Myanmar Text", "Noto Sans Khmer", "Khmer UI", "Noto Sans Thai", "Leelawadee UI", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    background:var(--bg); color:var(--ink-900); font-weight:400; letter-spacing:-0.015em;
+  }
+  #app{max-width:520px; margin:0 auto; min-height:100vh; padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+
+  .topbar{position:sticky; top:0; z-index:10; background:rgba(250,250,252,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(0,0,0,.08); padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; align-items:center; gap:12px;}
+  .topbar .icon{width:56px;height:auto;flex-shrink:0;object-fit:contain;border-radius:10px;}
+  .topbar .tt{flex:1;min-width:0;}
+  .topbar h1{margin:0;font-size:15.5px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brand-mark{font-size:19px;font-weight:700;letter-spacing:.02em;display:inline-flex;align-items:baseline;margin-right:6px;}
+  .brand-mark i{font-style:normal;color:var(--ink-600);margin:0 1px;}
+  .brand-mark .m1{color:var(--blue-600);} .brand-mark .m2{color:var(--brand-red);} .brand-mark .m3{color:var(--green);}
+  .brand-site{font-size:13px;font-weight:600;color:var(--ink-900);letter-spacing:-0.01em;}
+  .topbar .sub{font-size:11.5px;color:var(--ink-600);margin-top:1px;}
+  @media (max-width:380px){ .brand-site{display:none;} }
+  .top-btn{flex-shrink:0;border:none;background:var(--blue-600);color:#fff;border-radius:var(--pill);padding:9px 16px;font-size:14px;font-weight:600;font-family:inherit;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  #banner{margin:10px 16px 0;padding:10px 14px;border-radius:12px;background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:600;line-height:1.5;}
+  .section{padding:14px 16px 0;}
+  .card{background:var(--card);border-radius:var(--radius-lg);padding:16px 18px 20px;}
+  #statusRow{display:flex;justify-content:space-between;align-items:center;}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:var(--pill);padding:5px 12px;font-size:13px;font-weight:500;color:var(--ink-700);}
+  #dot{width:8px;height:8px;border-radius:50%;background:var(--ink-300);}
+  #dot.on{background:var(--red);animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{50%{opacity:.35;}}
+  .fs{display:flex;gap:6px;}
+  .fs button{min-width:44px;min-height:36px;border:none;background:var(--fill);color:var(--ink-900);border-radius:var(--pill);font-size:14px;font-weight:600;font-family:inherit;}
+  #cur{font-size:calc(clamp(30px,8.4vw,76px) * var(--fs));line-height:1.3;font-weight:600;letter-spacing:-0.02em;margin:16px 0 8px;word-break:break-word;}
+  #cur.idle{font-size:clamp(20px,5.4vw,30px);color:var(--ink-300);font-weight:500;}
+  #cur.flash{animation:flash .9s ease-out;}
+  @keyframes flash{0%{color:var(--blue-600);}100%{color:var(--ink-900);}}
+  #curKo{font-size:12.5px;color:var(--ink-300);line-height:1.4;}
+  #log{padding:12px 16px 0;}
+  .row{background:var(--card);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:8px;}
+  .row .v{font-size:calc(clamp(19px,5vw,30px) * var(--fs));font-weight:500;line-height:1.38;letter-spacing:-0.02em;word-break:break-word;color:var(--ink-700);}
+  .row .k{font-size:12px;color:var(--ink-300);margin-top:5px;line-height:1.4;}
+  button:focus-visible{outline:none;box-shadow:var(--focus);}
+  @media (prefers-reduced-motion:reduce){ #dot.on,#cur.flash{animation:none;} }
+
+  dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:88vh;background:#fff;color:inherit;border-radius:20px 20px 0 0;overflow:auto;}
+  dialog.sheet::backdrop{background:rgba(10,16,32,0.5);}
+  .sheet-inner{padding:20px 18px calc(18px + env(safe-area-inset-bottom));}
+  .sheet-inner h4{margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-0.025em;}
+  .sheet-inner p.desc{margin:0 0 14px;font-size:12.5px;color:var(--ink-600);line-height:1.5;}
+  #langList{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .lang-btn{min-height:64px;border:none;border-radius:16px;background:var(--fill);color:var(--ink-900);font-family:inherit;padding:10px 8px;text-align:center;}
+  .lang-btn b{display:block;font-size:18px;font-weight:600;line-height:1.35;}
+  .lang-btn span{display:block;font-size:11.5px;color:var(--ink-600);margin-top:2px;}
+  .lang-btn.on{background:var(--blue-600);color:#fff;} .lang-btn.on span{color:rgba(255,255,255,.85);}
+
+  /* 교육장 TV·모니터 */
+  @media (min-width:900px){
+    #app{max-width:1200px;}
+    .card{padding:28px 36px 36px;} .row{padding:20px 36px;}
+    #cur{font-size:calc(clamp(48px,5.2vw,110px) * var(--fs));} .row .v{font-size:calc(clamp(26px,2.4vw,44px) * var(--fs));}
+    #curKo{font-size:16px;} .row .k{font-size:14px;}
+  }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <img class="icon" src="./logo.png" alt="로고">
+    <div class="tt">
+      <h1><span class="brand-mark"><b class="m1">S</b><i>.</i><b class="m2">O</b><i>.</i><b class="m3">S</b></span><span class="brand-site" id="brandSite">아이파크무등산스카이포레</span></h1>
+      <div class="sub">TBM 실시간 자막</div>
+    </div>
+    <button type="button" class="top-btn" id="btnLang">언어</button>
+  </div>
+
+  <div id="banner" hidden></div>
+
+  <div class="section">
+    <div class="card">
+      <div id="statusRow">
+        <span class="status-pill"><i id="dot"></i><span id="status"></span></span>
+        <span class="fs"><button type="button" id="fsDown" aria-label="글씨 작게">A−</button><button type="button" id="fsUp" aria-label="글씨 크게">A+</button></span>
+      </div>
+      <div id="cur" class="idle"></div>
+      <div id="curKo"></div>
+    </div>
+  </div>
+  <div id="log"></div>
+</div>
+
+<dialog id="dlgLang" class="sheet"><div class="sheet-inner">
+  <h4 id="langTitle">언어 선택 · Choose language</h4>
+  <p class="desc" id="langDesc"></p>
+  <div id="langList"></div>
+</div></dialog>
+
+<script>
+(() => {
+  // index.html과 같은 데이터베이스를 씁니다 (읽기 전용 화면)
+  const firebaseConfig = {
+  apiKey: "AIzaSyDNNXP5TS48B_HUsldZS6wsk4hiz7Fut98",
+  authDomain: "safety-hdc-hakdong4.firebaseapp.com",
+  databaseURL: "https://safety-hdc-hakdong4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "safety-hdc-hakdong4",
+  storageBucket: "safety-hdc-hakdong4.firebasestorage.app",
+  messagingSenderId: "1038141994542",
+  appId: "1:1038141994542:web:5c493bcb9b4f14d64d91bf"
+};
+  const $ = id => document.getElementById(id);
+  const LS = 'tbm-live-v1';
+  // tbm.html의 통역 언어 목록과 같은 코드를 씁니다
+  const LANGS = {
+    vi:['베트남어','Tiếng Việt'], zh:['중국어','中文'], my:['미얀마어','မြန်မာဘာသာ'], th:['태국어','ภาษาไทย'], km:['캄보디아어','ភាសាខ្មែរ'],
+    uz:['우즈베크어','Oʻzbekcha'], ru:['러시아어','Русский'], ne:['네팔어','नेपाली'], id:['인도네시아어','Bahasa Indonesia'], mn:['몽골어','Монгол'], en:['영어','English']
+  };
+  // 화면 안내 문구 (원어민 검수 필요)
+  const UI = {
+    vi:{wait:'Đang chờ phiên dịch', live:'Trực tiếp', end:'Đã kết thúc', lost:'Mất kết nối. Đang kết nối lại…', pick:'Chọn ngôn ngữ'},
+    zh:{wait:'等待翻译开始', live:'直播中', end:'已结束', lost:'连接已断开，正在重新连接…', pick:'选择语言'},
+    my:{wait:'ဘာသာပြန်မှုကို စောင့်နေသည်', live:'တိုက်ရိုက်', end:'ပြီးဆုံးပါပြီ', lost:'ချိတ်ဆက်မှု ပြတ်သွားသည်။ ပြန်ချိတ်နေသည်…', pick:'ဘာသာစကား ရွေးပါ'},
+    th:{wait:'กำลังรอการแปล', live:'ถ่ายทอดสด', end:'สิ้นสุดแล้ว', lost:'การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…', pick:'เลือกภาษา'},
+    km:{wait:'កំពុងរង់ចាំការបកប្រែ', live:'ផ្សាយផ្ទាល់', end:'បានបញ្ចប់', lost:'ដាច់ការតភ្ជាប់។ កំពុងភ្ជាប់ឡើងវិញ…', pick:'ជ្រើសរើសភាសា'},
+    uz:{wait:'Tarjima kutilmoqda', live:'Jonli', end:'Tugadi', lost:'Aloqa uzildi. Qayta ulanmoqda…', pick:'Tilni tanlang'},
+    ru:{wait:'Ожидание перевода', live:'Прямой эфир', end:'Завершено', lost:'Связь потеряна. Переподключение…', pick:'Выберите язык'},
+    ne:{wait:'अनुवादको प्रतीक्षा गर्दै', live:'प्रत्यक्ष', end:'समाप्त भयो', lost:'जडान टुट्यो। पुन: जडान हुँदैछ…', pick:'भाषा छान्नुहोस्'},
+    id:{wait:'Menunggu terjemahan', live:'Siaran langsung', end:'Selesai', lost:'Koneksi terputus. Menyambung kembali…', pick:'Pilih bahasa'},
+    mn:{wait:'Орчуулга хүлээж байна', live:'Шууд', end:'Дууссан', lost:'Холболт тасарлаа. Дахин холбогдож байна…', pick:'Хэл сонгох'},
+    en:{wait:'Waiting for interpretation', live:'Live', end:'Ended', lost:'Connection lost. Reconnecting…', pick:'Choose language'},
+    ko:{wait:'통역 대기 중', live:'실시간', end:'종료', lost:'연결이 끊겼습니다. 다시 연결하는 중입니다…', pick:'언어 선택'}
+  };
+  const STALE_MS = 3 * 3600 * 1000;      // 종료 표시 없이 3시간 넘게 조용하면 끝난 것으로 봄
+  const pref = Object.assign({ lang:'', fs:1 }, JSON.parse(localStorage.getItem(LS) || '{}'));
+  if (!LANGS[pref.lang]) pref.lang = '';
+  const save = () => localStorage.setItem(LS, JSON.stringify(pref));
+  const params = new URLSearchParams(location.search);
+  const st = { cur:null, segs:[], connected:null, err:'', lastKey:'', presence:null, presenceOn:false, wake:null, demo:params.has('demo') };
+  const T = k => (UI[pref.lang] || UI.ko)[k];
+
+  function isLive() {
+    const c = st.cur; if (!c || !c.live) return false;
+    const last = Math.max(c.startedAt || 0, st.segs.length ? (st.segs[st.segs.length - 1].t || 0) : 0);
+    return !last || Date.now() - last < STALE_MS;
+  }
+  function avail() {
+    const a = st.cur && Array.isArray(st.cur.langs) ? st.cur.langs.filter(c => LANGS[c]) : [];
+    return a.length ? a : Object.keys(LANGS);
+  }
+
+  function render() {
+    document.documentElement.style.setProperty('--fs', pref.fs);
+    $('btnLang').textContent = pref.lang ? LANGS[pref.lang][1] : '언어';
+    if (st.cur && st.cur.site) $('brandSite').textContent = st.cur.site;
+    const live = isLive();
+    const items = st.segs.filter(s => s && s.tr && s.tr[pref.lang]);
+    $('dot').className = live ? 'on' : '';
+    $('status').textContent = live ? T('live') : (items.length ? T('end') : T('wait'));
+    $('status').lang = pref.lang || 'ko';
+    const cur = $('cur'), last = items[items.length - 1];
+    cur.lang = pref.lang || 'ko';
+    if (last) {
+      const key = (last.t || '') + '|' + last.tr[pref.lang];
+      cur.classList.remove('idle'); cur.textContent = last.tr[pref.lang]; $('curKo').textContent = last.ko || '';
+      if (key !== st.lastKey) {
+        if (st.lastKey) { cur.classList.remove('flash'); void cur.offsetWidth; cur.classList.add('flash'); if (window.scrollY > 40) window.scrollTo({ top:0, behavior:'smooth' }); }
+        st.lastKey = key;
+      }
+    } else {
+      cur.classList.add('idle'); cur.textContent = T('wait'); st.lastKey = '';
+      $('curKo').textContent = '통역이 시작되면 자막이 자동으로 표시됩니다.';
+    }
+    const log = $('log'); log.textContent = '';
+    for (let i = items.length - 2; i >= 0; i--) {
+      const r = document.createElement('div'); r.className = 'row';
+      const v = document.createElement('div'); v.className = 'v'; v.lang = pref.lang; v.textContent = items[i].tr[pref.lang];
+      const k = document.createElement('div'); k.className = 'k'; k.textContent = items[i].ko || '';
+      r.append(v, k); log.appendChild(r);
+    }
+    renderBanner();
+  }
+  function renderBanner() {
+    const b = $('banner');
+    const text = st.err || (st.connected === false ? T('lost') : '');
+    b.hidden = !text; b.textContent = text;
+  }
+
+  // ---------- 언어 선택 ----------
+  function openLang() {
+    const list = $('langList'); list.textContent = '';
+    const a = avail();
+    $('langTitle').textContent = pref.lang ? T('pick') : '언어 선택 · Choose language';
+    $('langDesc').textContent = (st.cur && Array.isArray(st.cur.langs) && st.cur.langs.length) ? '지금 통역 중인 언어입니다.' : '';
+    for (const c of a) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lang-btn' + (c === pref.lang ? ' on' : ''); b.lang = c;
+      const n = document.createElement('b'); n.textContent = LANGS[c][1];
+      const s = document.createElement('span'); s.lang = 'ko'; s.textContent = LANGS[c][0];
+      b.append(n, s);
+      b.onclick = () => { pref.lang = c; save(); st.lastKey = ''; $('dlgLang').close(); render(); syncPresence(true); keepAwake(); };
+      list.appendChild(b);
+    }
+    if (!$('dlgLang').open) $('dlgLang').showModal();
+  }
+  $('btnLang').onclick = openLang;
+  $('dlgLang').addEventListener('cancel', e => { if (!pref.lang) e.preventDefault(); });   // 언어를 고르기 전에는 닫히지 않게
+  function checkLang() {
+    if (!pref.lang) return openLang();
+    // 고른 언어가 오늘 통역에 없으면 다시 고르게 함
+    if (isLive() && !avail().includes(pref.lang) && !$('dlgLang').open) openLang();
+  }
+
+  // ---------- 글씨 크기, 화면 켜짐 유지 ----------
+  const setFs = d => { pref.fs = Math.min(2.2, Math.max(0.7, Math.round((pref.fs + d) * 100) / 100)); save(); render(); };
+  $('fsDown').onclick = () => setFs(-0.15);
+  $('fsUp').onclick = () => setFs(0.15);
+  async function keepAwake() {
+    try { if (document.visibilityState === 'visible' && navigator.wakeLock && !(st.wake && !st.wake.released)) st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+  document.addEventListener('click', keepAwake);
+
+  // ---------- 데이터 ----------
+  function onState() { render(); checkLang(); syncPresence(false); }
+  function syncPresence(force) {
+    if (!st.presence) return;
+    const want = isLive() && st.connected !== false && !!pref.lang;
+    if (want === st.presenceOn && !force) return;
+    st.presenceOn = want; st.presence(want);
+  }
+  function startFirebase() {
+    try {
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.database();
+      let bound = false, everConnected = false, lostTimer = null;
+      firebase.auth().signInAnonymously().catch(e => { st.err = '접속 인증에 실패했습니다. 새로고침해 주세요. (' + (e.code || e.message) + ')'; renderBanner(); });
+      firebase.auth().onAuthStateChanged(u => {
+        if (!u || bound) return; bound = true;
+        const fail = e => { st.err = '자막을 불러올 수 없습니다. 관리자에게 알려 주세요. (' + (e.code || e.message) + ')'; renderBanner(); };
+        db.ref('.info/connected').on('value', s => {
+          const on = !!s.val(); clearTimeout(lostTimer);
+          if (on) { everConnected = true; st.connected = true; st.presenceOn = false; renderBanner(); syncPresence(false); }
+          else lostTimer = setTimeout(() => { st.connected = false; renderBanner(); }, everConnected ? 3000 : 8000);   // 잠깐 끊긴 것은 알리지 않음
+        });
+        db.ref('tbmLive/current').on('value', s => { st.cur = s.val(); st.err = ''; onState(); }, fail);
+        db.ref('tbmLive/segs').limitToLast(300).on('value', s => { const a = []; s.forEach(c => { const v = c.val(); if (v) a.push(v); }); st.segs = a; onState(); }, fail);
+        // 통역 중일 때만 "보고 있는 인원"에 자신을 올리고, 화면을 닫으면 자동으로 지워지게 함
+        const me = db.ref('tbmLive/viewers/' + u.uid);
+        st.presence = on => {
+          if (on) { me.onDisconnect().remove().catch(() => {}); me.set({ lang: pref.lang, t: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); }
+          else me.remove().catch(() => {});
+        };
+      });
+    } catch (e) { st.err = '자막 화면을 시작하지 못했습니다. (' + (e.message || e) + ')'; renderBanner(); }
+  }
+  // 화면 확인용: 주소 뒤에 ?demo 를 붙이면 데이터베이스 없이 예시 문장이 흘러나옵니다
+  function startDemo() {
+    const sample = [
+      { ko:'오늘 103동 시스템 비계 설치 작업이 있습니다.', tr:{ vi:'Hôm nay lắp đặt giàn giáo hệ thống tại tòa 103.', zh:'今天在103栋安装系统脚手架。', en:'Today we install system scaffolding at Building 103.' } },
+      { ko:'자재 인양 시 신호수를 배치하고 주변을 통제하세요.', tr:{ vi:'Khi cẩu vật tư, phải bố trí người báo hiệu và kiểm soát khu vực xung quanh.', zh:'吊运材料时，必须安排信号员并管制周边区域。', en:'When lifting materials, post a signal person and control the surrounding area.' } },
+      { ko:'고소 작업 시 안전대 고리를 반드시 체결하세요.', tr:{ vi:'Khi làm việc trên cao, bắt buộc phải móc dây an toàn.', zh:'高处作业时，必须系好安全带挂钩。', en:'When working at height, always hook your safety harness.' } }
+    ];
+    st.connected = true; st.cur = { site:'아이파크무등산스카이포레', langs:['vi','zh','en'], live:true, startedAt:Date.now() };
+    const n = parseInt(params.get('demo'), 10);
+    const push = () => { if (st.segs.length < sample.length) { st.segs = st.segs.concat([Object.assign({ t: Date.now() }, sample[st.segs.length])]); onState(); } };
+    if (n >= 0) { for (let i = 0; i < n; i++) st.segs.push(Object.assign({ t: Date.now() + i }, sample[i % sample.length])); onState(); }
+    else { onState(); setInterval(push, 2500); }
+  }
+
+  render();
+  if (st.demo) startDemo(); else startFirebase();
+  checkLang(); keepAwake();
+  setInterval(render, 60000);   // 오래 조용하면 '실시간' 표시를 내림
+  window.__live = { st, pref, render };   // 점검용
+})();
+</script>
+</body>
+</html>
