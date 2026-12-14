@@ -1320,7 +1320,6 @@
   .zone-note b{font-weight:700;}
   .zone-note button{flex:none;border:none;border-radius:980px;background:#7A3E00;color:#fff;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;min-height:36px;cursor:pointer;}
 
-  a.nav-btn{text-decoration:none;-webkit-touch-callout:none;box-sizing:border-box;line-height:normal;}   /* TBM 통역은 별도 화면(tbm.html)으로 가는 링크 */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1849,7 +1848,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-10 00:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-14 08:00 UTC</p>
       </div>
     </div>
   </div>
@@ -1859,7 +1858,6 @@
     <button class="nav-btn" data-view="register" onclick="switchView('register')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg></span><span class="nlb">작업등록</span></button>
     <button class="nav-btn" data-view="status" onclick="switchView('status')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg></span><span class="nlb">작업현황</span></button>
     <button class="nav-btn" data-view="building" onclick="switchView('building')"><span class="nic"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="11" height="17" rx="1.5"/><path d="M15 9.5h5v11h-5"/><path d="M7.5 8h4M7.5 12h4M7.5 16h4"/></svg></span><span class="nlb">동별보기</span></button>
-    <a class="nav-btn" href="./tbm.html" data-view="tbm"><span class="nic"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v2.5"/></svg></span><span class="nlb">TBM통역</span></a>
     <button class="nav-btn" data-view="admin" onclick="switchView('admin')"><span class="nic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><span class="nlb">관리</span></button>
     <button type="button" class="nav-fold" onclick="toggleNavRail()" aria-label="메뉴 접기">‹ 접기</button>
   </div>
@@ -3178,7 +3176,8 @@ function renderDashboard(){
     ? `<div class="dz-h"><h2>${risky.length ? '그 밖의 작업' : '작업'}</h2><span>${rest.length}건</span></div>` + renderCompanyGroups(rest)
     : (shown.length ? '' : `<div class="empty-state"><div class="t">${state.dashCompany ? esc(state.dashCompany) + ' — 이 날짜에 등록된 작업이 없습니다' : '등록된 작업이 없습니다'}</div><div class="s">아래 "작업등록"에서 작업을 올려 주세요</div></div>`);
 
-  renderOversight(list);
+  renderOversight(shown);            // 업체를 골랐으면 그 업체 작업만 집계합니다
+  if(state.dashCompany){ const h = document.querySelector('#oversightCard .oversight h4'); if(h) h.textContent = '확인이 필요한 항목 · ' + state.dashCompany; }
   // ── 요약 한 줄: 고른 업체가 있으면 그 업체 숫자 ──
   const sTasks = shown.length, sRisk = shown.filter(isHighRisk).length, sGrade = shown.filter(t=>t.riskGradeHigh).length;
   const aRows = state.dashCompany ? attendanceRows.filter(r=>r.company===state.dashCompany) : attendanceRows;
@@ -3225,8 +3224,8 @@ function renderOversight(list){
   if(noPlan.length){
     rows.push(`<button type="button" class="ov-item tap" onclick="openTaskListSheet('고위험인데 작업계획서 미해당','고위험 작업인데 작업계획서 또는 P.T.W가 미해당으로 등록되어 있습니다.', window._ovNoPlan)"><span>고위험 · 작업계획서 미해당</span><span class="n">${noPlan.length}건</span></button>`);
   }
-  // 책임구역 점검 — 오늘(또는 지난 날짜) 기준 미점검 구역
-  if(state.date <= todayStr()){
+  // 책임구역 점검 — 오늘(또는 지난 날짜) 기준 미점검 구역. 원청 담당자의 일이므로 업체를 골라 보는 중에는 넣지 않습니다.
+  if(state.date <= todayStr() && !state.dashCompany){
     const notYet = zonesList().filter(z=>!zoneInspectedToday(z.no).length);
     if(notYet.length){
       rows.push(`<button type="button" class="ov-item tap" onclick="openZoneStatusSheet()"><span>책임구역 점검 미완료</span><span class="n">${notYet.length}곳</span></button>`);
@@ -6699,13 +6698,6 @@ async function exportToExcel(){
   }
 }
 
-/* tbm.html 의 탭에서 돌아올 때: 주소 끝의 #register 등으로 해당 탭을 엽니다 */
-(function(){
-  const v = (location.hash || '').slice(1);
-  if(['register','status','building','admin'].includes(v)){
-    setTimeout(()=>{ try{ switchView(v); history.replaceState(null, '', location.pathname + location.search); }catch(e){} }, 0);
-  }
-})();
 </script>
 <div id="printArea"></div>
 </body>
