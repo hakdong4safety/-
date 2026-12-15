@@ -1320,6 +1320,31 @@
   .zone-note b{font-weight:700;}
   .zone-note button{flex:none;border:none;border-radius:980px;background:#7A3E00;color:#fff;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;min-height:36px;cursor:pointer;}
 
+
+  /* ═══ 동별 층·인원 ═══ */
+  .pl-mode{display:flex;background:var(--fill);border-radius:var(--pill);padding:3px;margin:0 0 8px;}
+  .pl-mode button{flex:1;border:none;background:none;border-radius:var(--pill);padding:10px 6px;font-family:inherit;font-size:14px;font-weight:500;color:var(--ink-900);min-height:42px;cursor:pointer;}
+  .pl-mode button.on{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.10);}
+  .pl-row{border:1px solid #AEAEB2;border-radius:12px;margin-bottom:8px;background:#fff;overflow:hidden;}
+  .pl-row.open{border-color:var(--ink-900);}
+  .pl-head{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:13px 14px;font-family:inherit;text-align:left;min-height:50px;cursor:pointer;color:var(--ink-900);}
+  .pl-head b{font-size:16px;font-weight:600;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pl-sum{flex:1;min-width:0;font-size:14px;color:var(--ink-900);font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pl-row.todo .pl-sum{color:var(--ink-600);font-weight:400;}
+  .pl-head::after{content:"›";flex:none;color:var(--ink-300);font-size:18px;line-height:1;transform:rotate(90deg);}
+  .pl-row.open .pl-head::after{transform:rotate(-90deg);}
+  .pl-body{padding:0 14px 14px;border-top:1px solid var(--hair);}
+  .pl-n{display:flex;align-items:center;gap:8px;margin:12px 0;}
+  .pl-n label{flex:1;margin:0 !important;font-size:14px;color:var(--ink-600);}
+  .field .pl-n input{width:104px;min-height:46px;text-align:right;}
+  .pl-n span{font-size:14px;color:var(--ink-600);}
+  .floor-grid.pl-floors{border:none;padding:0;border-radius:0;}
+  .pl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px;}
+  #plTotal{font-size:15px;font-weight:600;color:var(--ink-900);}
+  .pl-same{border:none;background:var(--fill);border-radius:var(--pill);padding:8px 14px;font-family:inherit;font-size:13px;font-weight:500;color:var(--ink-900);min-height:38px;cursor:pointer;}
+  .field input#f_workers[readonly]{background-color:var(--fill);color:var(--ink-600);}
+  .pl-line{display:block;white-space:nowrap;} .pl-line + .pl-line{margin-top:2px;}
+  .pl-small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-600);margin-top:2px;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1470,7 +1495,16 @@
               <div class="sel-line" id="buildingSelLine">선택: 없음</div>
               <button type="button" class="chip" id="buildingOtherChip" style="margin-top:8px;" onclick="toggleBuildingOther(this)">기타</button>
               <input type="text" id="f_building_custom" placeholder="동/구역명을 직접 입력하세요 (예: 관리동, 커뮤니티센터)" style="display:none; margin-top:8px;"></div>
-            <div class="field"><label>층 (복수 선택 가능) <span class="req">*</span></label>
+            <div id="placeMode" style="display:none;">
+              <div class="pl-mode">
+                <button type="button" data-m="each" onclick="setPlaceMode('each')">동마다 층·인원 따로</button>
+                <button type="button" data-m="all" onclick="setPlaceMode('all')">모든 동 같게</button>
+              </div>
+              <p class="hint" id="placeModeHint" style="margin:0 0 12px;"></p>
+            </div>
+            <div class="field" id="placeField" style="display:none;"><label>동별 층 · 인원 <span class="req">*</span></label>
+              <div id="placeBox"></div></div>
+            <div class="field" id="floorField"><label>층 (복수 선택 가능) <span class="req">*</span></label>
               <div class="floor-grid" id="floorGrid"></div>
               <div class="sel-line" id="floorSelLine">선택: 없음</div></div>
             <div class="field"><label>상세 위치</label>
@@ -1480,7 +1514,8 @@
           <div class="form-card" data-step="1">
             <h3>인원 · 시간</h3>
             <div class="field"><label>출역 인원 (명) <span class="req">*</span></label>
-              <input type="number" id="f_workers" min="0" placeholder="0" inputmode="numeric"></div>
+              <input type="number" id="f_workers" min="0" placeholder="0" inputmode="numeric">
+              <span class="hint2" id="workersHint" style="display:none;">동별 인원의 합계입니다. "작업 위치"의 동별 칸에서 고칩니다.</span></div>
             <div class="field"><label>작업 시작 <span class="req">*</span></label>
               <input type="time" id="f_timestart" value="07:00"></div>
             <div class="field"><label>작업 종료 <span class="req">*</span></label>
@@ -1848,7 +1883,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-14 08:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-15 07:00 UTC</p>
       </div>
     </div>
   </div>
@@ -3277,8 +3312,8 @@ function taskRowHTML(t){
         ${t.riskGradeHigh ? '<span class="badge hi-grade">상등급</span>' : ''}
       </div>
       <div class="task-meta">
-        <span>${fmtBuildings(t)}${t.floors&&t.floors.length?(' '+fmtFloors(t)):''}</span>
-        <span>${t.workers||0}명</span>
+        <span>${taskPlaces(t) ? esc(fmtPlacesRaw(t, true)) : fmtBuildings(t)+(t.floors&&t.floors.length?(' '+fmtFloors(t)):'')}</span>
+        <span>${taskPlaces(t) ? '계 ' : ''}${t.workers||0}명</span>
         <span>${t.timeStart||'-'}~${t.timeEnd||'-'}</span>
       </div>
       ${t.guardDeployed && t.guardName ? `<div class="task-guard">감시단/안전전담자: ${esc(t.guardName)}</div>` : ''}
@@ -3337,7 +3372,7 @@ function renderTaskTable(list){
           ? `<span class="tt-swatch" style="background:${col}"></span><span class="tt-company">${esc(t.company)}</span>`
           : `<span class="tt-swatch" style="background:${col};opacity:0.4"></span>`}</td>
         <td class="c-name"><span class="tt-name">${esc(t.taskName)}</span>${t.workType?`<span class="tt-sub">${esc(t.workType)}</span>`:''}</td>
-        <td class="c-loc">${fmtBuildings(t)}${floors?`<span class="tt-sub">${floors}</span>`:''}</td>
+        <td class="c-loc">${taskPlaces(t) ? taskPlaces(t).map(x=>`<span class="pl-line">${esc(x.b)} <span class="tt-sub" style="display:inline;">${esc((x.floors||[]).join('·'))} · ${x.workers||0}명</span></span>`).join('') : fmtBuildings(t)+(floors?`<span class="tt-sub">${floors}</span>`:'')}</td>
         <td class="c-num">${t.workers||0}</td>
         <td class="c-time">${t.timeStart||'-'}~${t.timeEnd||'-'}${t.earlyStart?`<span class="tt-sub">조출 ${esc(t.earlyStartTime||'')}</span>`:''}</td>
         <td class="c-guard">${t.guardDeployed ? esc(t.guardName || '배치') : '<span class="tt-dash">미배치</span>'}</td>
@@ -3554,7 +3589,7 @@ function setFloorFilter(f){
 function renderBuildingList(){
   let list = scoped(tasksForDate(state.date)).filter(t=> (t.buildings||[]).includes(state.buildingFilter));
   if(state.floorFilter!=='전체층'){
-    list = list.filter(t=> (t.floors||[]).includes(state.floorFilter));
+    list = list.filter(t=> taskFloorsAt(t, state.buildingFilter).includes(state.floorFilter));   // 동별로 층을 적은 작업은 그 동의 층만 봅니다
   }
   document.getElementById('buildingTaskList').innerHTML = `
     <div class="section-head" style="padding:2px 0 10px;"><h2>${state.buildingFilter} <span style="font-weight:500;color:var(--ink-400);">${state.floorFilter}</span></h2><span class="meta">${list.length}건</span></div>
@@ -4091,7 +4126,7 @@ function renderRiskPick(){
     return `<div class="rp-row${p.on?' on':''}${locked?' locked':''}">
       <button type="button" class="rp-top" ${locked?'disabled':''} onclick="toggleRiskPick('${esc(t.id)}')">
         <span class="rp-sw" aria-hidden="true"></span>
-        <span class="rp-txt"><small>${esc(t.company||'')} · ${esc((t.buildings||[]).join(','))} ${esc((t.floors||[]).join(','))}</small><b>${esc(t.taskName||'')}</b></span>
+        <span class="rp-txt"><small>${esc(t.company||'')} · ${taskPlaces(t) ? esc(fmtPlacesRaw(t)) : esc((t.buildings||[]).join(','))+' '+esc((t.floors||[]).join(','))}</small><b>${esc(t.taskName||'')}</b></span>
         ${locked ? '<em>잠김</em>' : ''}
       </button>
       ${p.on && !locked ? `<div class="rp-types">${RISK_PICK_TYPES.concat(p.types.filter(x=>!RISK_PICK_TYPES.includes(x))).map(r=>`<button type="button" class="chip${p.types.includes(r)?' risk-on':''}" onclick="toggleRiskType('${esc(t.id)}','${esc(r)}')">${esc(r)}</button>`).join('')}</div>` : ''}
@@ -4444,8 +4479,8 @@ function openDetail(id){
     <div class="detail-grid">
       <div class="detail-cell"><div class="k">작업일</div><div class="v">${t.date}</div></div>
       <div class="detail-cell"><div class="k">시간</div><div class="v">${t.timeStart}~${t.timeEnd}</div></div>
-      <div class="detail-cell"><div class="k">인원</div><div class="v">${t.workers}명</div></div>
-      <div class="detail-cell"><div class="k">위치</div><div class="v">${fmtBuildings(t)} ${fmtFloors(t)}</div></div>
+      <div class="detail-cell"><div class="k">인원</div><div class="v">${t.workers}명${taskPlaces(t) ? `<small class="pl-small">${taskPlaces(t).map(x=>`${esc(x.b)} ${x.workers||0}명`).join(' · ')}</small>` : ''}</div></div>
+      <div class="detail-cell"><div class="k">위치</div><div class="v">${taskPlaces(t) ? esc(fmtPlacesRaw(t)) : fmtBuildings(t)+' '+fmtFloors(t)}</div></div>
     </div>
 
     ${Array.isArray(t.highRiskLog) && t.highRiskLog.length ? `<div class="hint" style="margin:0 0 8px;color:var(--ink-400);">고위험 변경 이력: ${t.highRiskLog.slice(-2).map(l=>`${esc(String(l.at).slice(5,16).replace('T',' '))} ${esc(l.from)} → ${esc(l.to)} (${esc(l.via)}·${esc(l.ua||'')})`).join(' / ')}</div>` : ''}
@@ -6440,7 +6475,7 @@ function buildExportRows(ordered, companyNum){
     no: companyNum[t.company] || '',
     company: t.company,
     buildings: fmtBuildingsRaw(t),
-    floors: [fmtFloorsRaw(t), t.location].filter(Boolean).join(' / ') || '-',
+    floors: [taskPlaces(t) ? fmtPlacesRaw(t, true) : fmtFloorsRaw(t), t.location].filter(Boolean).join(' / ') || '-',
     equipment: buildEquipmentCell(t),
     hazardType: t.hazardType || '-',
     workers: t.workers || 0,
@@ -6698,6 +6733,194 @@ async function exportToExcel(){
   }
 }
 
+
+/* ═══ 동별 층·인원 ═══════════════════════════════════════════════════════
+   동을 2개 이상 고르면 "동마다 층·인원 따로"(each) 또는 "모든 동 같게"(all)를 고릅니다.
+   each: 작업에 places = [{ b:'111동', floors:['3층'], workers:8 }, ...] 를 저장. floors 는 합집합, workers 는 합계로 함께 저장.
+   all : 지금까지와 같음 (places 없음). 여러 동을 돌아다니는 작업처럼 동별로 나눌 수 없을 때. */
+state.formPlaces = {}; state.formPlaceMode = 'each'; state.formPlaceOpen = ''; state._placeN = 0;
+const OTHER_B = '기타(직접입력)';
+function taskPlaces(t){
+  const p = t && t.places; if(!(Array.isArray(p) && p.length >= 2 && p.every(x=>x && x.b))) return null;
+  // 예전 버전이 남아 있는 기기에서 이 작업을 고치면 동별 값만 옛것으로 남습니다. 동·층·인원 합계가 맞지 않으면 동별 값은 쓰지 않습니다.
+  const bs = t.buildings || [], fs = t.floors || [], u = [...new Set(p.flatMap(x=>x.floors || []))];
+  if(p.length !== bs.length || !p.every(x=>bs.includes(x.b))) return null;
+  if(u.length !== fs.length || !u.every(f=>fs.includes(f))) return null;
+  if(p.reduce((a, x)=>a + (Number(x.workers) || 0), 0) !== (Number(t.workers) || 0)) return null;
+  return p;
+}
+function taskFloorsAt(t, b){ const p = taskPlaces(t); if(!p) return t.floors || []; const x = p.find(x=>x.b === b); return x ? (x.floors || []) : []; }
+function fmtPlacesRaw(t, withN){ const p = taskPlaces(t); return p ? p.map(x=>`${x.b} ${(x.floors||[]).join('·')}${withN ? `(${x.workers||0}명)` : ''}`).join(', ') : ''; }
+function sortFloors(a){ return FLOORS.filter(f=>a.includes(f)).concat(a.filter(f=>!FLOORS.includes(f))); }
+function placeEach(){ return state.formBuildingSel.length >= 2 && state.formPlaceMode === 'each'; }
+function placeName(b){ return b === OTHER_B ? ((document.getElementById('f_building_custom').value || '').trim() || '기타') : b; }
+function placeKeyOf(name){ return state.formBuildingSel.find(k=>placeName(k) === name) || name; }
+function setFloorSel(arr){
+  state.formFloorSel = [...arr];
+  document.querySelectorAll('#floorGrid .floor-chip').forEach(el=>el.classList.toggle('on', state.formFloorSel.includes(el.dataset.f)));
+  document.getElementById('floorSelLine').textContent = '선택: ' + (state.formFloorSel.length ? state.formFloorSel.join(', ') : '없음');
+}
+/* 동 선택이 바뀔 때마다 동별 칸을 맞춥니다 */
+function syncPlaces(){
+  const sel = state.formBuildingSel, n = sel.length, prevN = state._placeN || 0;
+  if(n >= 2){
+    if(prevN < 2){     // 한 동 → 여러 동: 지금까지 고른 층은 먼저 고른 동의 것으로 옮깁니다
+      state.formPlaceMode = 'each'; state.formPlaces = {};
+      sel.forEach((b, i)=>{ state.formPlaces[b] = { floors: i === 0 ? [...state.formFloorSel] : [], workers: '' }; });
+      state.formPlaceOpen = '';
+    } else {
+      Object.keys(state.formPlaces).forEach(b=>{ if(!sel.includes(b)) delete state.formPlaces[b]; });
+      sel.forEach(b=>{ if(!state.formPlaces[b]) state.formPlaces[b] = { floors: state.formPlaceMode === 'all' ? [...state.formFloorSel] : [], workers: '' }; });
+    }
+  } else if(prevN >= 2){   // 여러 동 → 한 동 이하: 남은 동의 층·인원을 원래 칸으로 되돌립니다
+    if(state.formPlaceMode === 'each'){
+      const p = n === 1 ? state.formPlaces[sel[0]] : null;
+      setFloorSel(p ? sortFloors(p.floors) : []);
+      document.getElementById('f_workers').value = p && Number(p.workers) > 0 ? p.workers : '';
+    }
+    state.formPlaces = {}; state.formPlaceMode = 'each'; state.formPlaceOpen = '';
+  }
+  state._placeN = n;
+  renderPlaces();
+}
+function setPlaceMode(m){
+  if(m === state.formPlaceMode || state.formBuildingSel.length < 2) return;
+  const sel = state.formBuildingSel;
+  if(m === 'all'){
+    setFloorSel(sortFloors([...new Set(sel.flatMap(b=>(state.formPlaces[b] || {}).floors || []))]));
+    const sum = sel.reduce((a, b)=>a + (Number((state.formPlaces[b] || {}).workers) || 0), 0);
+    document.getElementById('f_workers').value = sum > 0 ? sum : (state._allWorkers || '');   // 동별로 적은 것이 없으면 바꾸기 전 인원을 되살립니다
+  } else {
+    state._allWorkers = document.getElementById('f_workers').value;
+    sel.forEach(b=>{ state.formPlaces[b] = { floors: [...state.formFloorSel], workers: '' }; });
+    state.formPlaceOpen = '';
+  }
+  state.formPlaceMode = m;
+  renderPlaces();
+}
+function placeDone(b){ const p = state.formPlaces[b]; return !!p && p.floors.length > 0 && Number(p.workers) > 0; }
+function placeSumText(b){ const p = state.formPlaces[b], fl = sortFloors(p.floors); return (fl.length ? fl.join('·') : '층 선택') + ' · ' + (Number(p.workers) > 0 ? p.workers + '명' : '인원 입력'); }
+function renderPlaces(){
+  const sel = state.formBuildingSel, multi = sel.length >= 2, each = placeEach();
+  document.getElementById('placeMode').style.display = multi ? '' : 'none';
+  document.getElementById('placeField').style.display = each ? '' : 'none';
+  document.getElementById('floorField').style.display = each ? 'none' : '';
+  const w = document.getElementById('f_workers'); w.readOnly = each;
+  document.getElementById('workersHint').style.display = each ? '' : 'none';
+  document.querySelectorAll('#placeMode .pl-mode button').forEach(b=>b.classList.toggle('on', b.dataset.m === state.formPlaceMode));
+  document.getElementById('placeModeHint').textContent = each
+    ? '동마다 층과 인원을 적습니다. 출역 인원은 합계로 자동 계산됩니다.'
+    : '고른 층이 모든 동에 똑같이 적용되고, 출역 인원은 전체 인원으로 적습니다. (여러 동을 돌며 하는 작업)';
+  const box = document.getElementById('placeBox');
+  if(!each){ box.innerHTML = ''; return; }
+  if(!sel.includes(state.formPlaceOpen)) state.formPlaceOpen = sel.find(b=>!placeDone(b)) || '';
+  box.innerHTML = sel.map(b=>{
+    const p = state.formPlaces[b] || (state.formPlaces[b] = { floors: [], workers: '' }), open = b === state.formPlaceOpen;
+    return `<div class="pl-row${open ? ' open' : ''}${placeDone(b) ? '' : ' todo'}" data-b="${esc(b)}">
+      <button type="button" class="pl-head" onclick="togglePlace(this.parentNode.dataset.b)"><b>${esc(placeName(b))}</b><span class="pl-sum">${esc(placeSumText(b))}</span></button>
+      ${open ? `<div class="pl-body">
+        <div class="pl-n"><label>${esc(placeName(b))} 인원</label><input type="number" min="0" inputmode="numeric" placeholder="0" value="${Number(p.workers) > 0 ? p.workers : ''}" oninput="setPlaceWorkers(this)"><span>명</span></div>
+        <div class="floor-grid pl-floors">${FLOORS.map(f=>`<button type="button" class="floor-chip${p.floors.includes(f) ? ' on' : ''}" data-f="${esc(f)}" onclick="togglePlaceFloor(this)">${esc(f)}</button>`).join('')}</div>
+      </div>` : ''}
+    </div>`; }).join('') +
+    `<div class="pl-foot"><span id="plTotal"></span><button type="button" class="pl-same" onclick="copyPlaceFloors()">첫 동의 층을 모든 동에 적용</button></div>`;
+  updatePlaceTotal();
+}
+function updatePlaceTotal(){
+  const sel = state.formBuildingSel, sum = sel.reduce((a, b)=>a + (Number((state.formPlaces[b] || {}).workers) || 0), 0);
+  const el = document.getElementById('plTotal'); if(el) el.textContent = `합계 ${sum}명 · ${sel.length}개 동`;
+  document.getElementById('f_workers').value = sum > 0 ? sum : '';
+}
+function updatePlaceRow(row){   // 입력 중에는 다시 그리지 않고 요약 글자만 바꿉니다 (입력 칸의 커서가 유지되도록)
+  const b = row.dataset.b; row.querySelector('.pl-sum').textContent = placeSumText(b); row.classList.toggle('todo', !placeDone(b)); updatePlaceTotal();
+}
+function togglePlace(b){ state.formPlaceOpen = state.formPlaceOpen === b ? '' : b; renderPlaces(); }
+function setPlaceWorkers(inp){ const row = inp.closest('.pl-row'); const v = Math.max(0, Math.round(Number(inp.value) || 0)); state.formPlaces[row.dataset.b].workers = v > 0 ? v : ''; updatePlaceRow(row); }
+function togglePlaceFloor(btn){
+  const row = btn.closest('.pl-row'), p = state.formPlaces[row.dataset.b], f = btn.dataset.f, i = p.floors.indexOf(f);
+  if(i > -1) p.floors.splice(i, 1); else p.floors.push(f);
+  btn.classList.toggle('on', i === -1); updatePlaceRow(row);
+}
+function copyPlaceFloors(){
+  const sel = state.formBuildingSel, first = state.formPlaces[sel[0]];
+  if(!first || !first.floors.length){ showToast(`${placeName(sel[0])}의 층을 먼저 선택해 주세요`); return; }
+  sel.slice(1).forEach(b=>{ state.formPlaces[b].floors = [...first.floors]; });
+  renderPlaces(); showToast(`✓ ${placeName(sel[0])}의 층을 모든 동에 적용했습니다`);
+}
+function placeMiss(f){   // 동별 칸에서 빠진 것 (첫 번째)
+  for(const p of (f.places || [])){
+    const what = !p.floors.length ? '층을 선택해 주세요' : (!(p.workers > 0) ? '인원을 입력해 주세요' : '');
+    if(what){ state.formPlaceOpen = placeKeyOf(p.b); renderPlaces(); return { step: 2, id: 'placeBox', msg: `${p.b}의 ${what}` }; }
+  }
+  return null;
+}
+(function(){
+  const _toggle = toggleFormChip;
+  toggleFormChip = function(el, arrKey, lineId){ _toggle(el, arrKey, lineId); if(arrKey === 'formBuildingSel') syncPlaces(); };
+  const _other = toggleBuildingOther;
+  toggleBuildingOther = function(el){ _other(el); syncPlaces(); };
+  document.getElementById('f_building_custom').addEventListener('input', ()=>{ if(placeEach()) renderPlaces(); });
+
+  const _collect = collectFormTaskFields;
+  collectFormTaskFields = function(){
+    const f = _collect();
+    f.places = null;
+    if(placeEach()){
+      const places = state.formBuildingSel.map(b=>({ k: b, name: placeName(b) }))
+        .filter(x=>f.buildings.includes(x.name))
+        .map(x=>{ const p = state.formPlaces[x.k] || { floors: [], workers: '' }; return { b: x.name, floors: sortFloors(p.floors), workers: Number(p.workers) || 0 }; });
+      if(places.length >= 2){
+        f.places = places;
+        f.floors = sortFloors([...new Set(places.flatMap(p=>p.floors))]);
+        f.workers = places.reduce((a, p)=>a + p.workers, 0);
+      } else if(places.length === 1){ f.floors = places[0].floors; f.workers = places[0].workers; }
+    }
+    return f;
+  };
+
+  const _fill = fillFormFromTask;
+  fillFormFromTask = function(t){
+    _fill(t);
+    const sel = state.formBuildingSel, tp = taskPlaces(t);
+    state.formPlaces = {}; state.formPlaceOpen = '';
+    state.formPlaceMode = (sel.length >= 2 && !tp) ? 'all' : 'each';      // 예전 방식으로 올린 여러 동 작업은 "모든 동 같게"로 엽니다
+    if(sel.length >= 2) sel.forEach(b=>{
+      const x = tp && tp.find(x=>x.b === placeName(b));
+      state.formPlaces[b] = x ? { floors: [...(x.floors || [])], workers: Number(x.workers) > 0 ? Number(x.workers) : '' } : { floors: [...(t.floors || [])], workers: '' };
+    });
+    state._placeN = sel.length;
+    renderPlaces();
+  };
+
+  const _reset = resetTaskForm;
+  resetTaskForm = function(){
+    state.formPlaces = {}; state.formPlaceMode = 'each'; state.formPlaceOpen = ''; state._placeN = 0;
+    _reset();
+    renderPlaces();
+  };
+
+  const _miss = regMissing;
+  regMissing = function(f, step){
+    if(!f.places) return _miss(f, step);
+    // 층·인원은 동별 칸에서 따로 확인하므로, 원래 검사에는 채워진 것으로 넘깁니다
+    const g = { ...f, workers: f.workers > 0 ? f.workers : 1, floors: f.floors.length ? f.floors : ['-'] };
+    if(step === 2) return _miss(g, 2) || placeMiss(f);
+    if(step) return _miss(g, step);
+    return _miss(g, 1) || _miss(g, 2) || placeMiss(f) || _miss(g, 3) || _miss(g, 4);
+  };
+
+  const _submit = handleSubmitTask;
+  handleSubmitTask = function(e){
+    if(placeEach()){
+      const f = collectFormTaskFields();
+      if(f.places && f.date && f.company && f.taskName){
+        const m = state.editingTaskId ? placeMiss(f) : regMissing(f, 0);
+        if(m){ e.preventDefault(); showToast(m.msg); goStep(m.step); setTimeout(()=>focusField(m.id), 60); return; }
+      }
+    }
+    return _submit(e);
+  };
+})();
 </script>
 <div id="printArea"></div>
 </body>
