@@ -1345,6 +1345,14 @@
   .field input#f_workers[readonly]{background-color:var(--fill);color:var(--ink-600);}
   .pl-line{display:block;white-space:nowrap;} .pl-line + .pl-line{margin-top:2px;}
   .pl-small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-600);margin-top:2px;}
+
+  /* ═══ 저작권 표기 (모든 탭 맨 아래) ═══ */
+  .copy-foot{margin:26px 16px 10px;padding:16px 0 4px;border-top:1px solid var(--hair);text-align:center;color:var(--ink-600);font-size:11.5px;line-height:1.65;}
+  .copy-foot b{display:block;font-size:12px;font-weight:700;color:var(--ink-900);letter-spacing:.02em;margin-bottom:2px;}
+  .copy-foot span{display:block;} .copy-foot i{font-style:normal;white-space:nowrap;}
+  .copy-foot .cf-warn{color:var(--ink-400);font-size:10.5px;margin-top:2px;}
+  @media (min-width:900px){ .copy-foot{margin:34px 28px 6px;} .copy-foot span{display:inline;} .copy-foot span + span::before{content:" · ";} .copy-foot .cf-warn{display:block;} .copy-foot .cf-warn::before{content:"" !important;} }
+  @media print{ .copy-foot{display:none;} }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1883,11 +1891,17 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-15 07:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-17 23:00 UTC</p>
       </div>
     </div>
   </div>
 
+  <footer class="copy-foot">
+    <b>IPARK S.O.S</b>
+    <span>저작권 등록 제 C-2026-060742호 <i>(2026.11.18 · 컴퓨터프로그램저작물)</i></span>
+    <span>© 2026 아이파크현대산업개발. All rights reserved.</span>
+    <span class="cf-warn">본 프로그램은 저작권법의 보호를 받으며, 무단 복제·배포를 금합니다.</span>
+  </footer>
   <div class="bottom-nav" id="navRail">
     <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span class="nlb">대시보드</span></button>
     <button class="nav-btn" data-view="register" onclick="switchView('register')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg></span><span class="nlb">작업등록</span></button>
