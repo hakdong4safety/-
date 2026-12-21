@@ -1,5 +1,10 @@
+/*
+  IPARK S.O.S (아이파크 에스오에스) · 컴퓨터프로그램저작물 저작권 등록 제 C-2026-060742호 (2026.11.18)
+  저작자·등록권리자: 아이파크현대산업개발. All rights reserved.
+  본 프로그램의 전부 또는 일부를 권리자의 허락 없이 복제·배포·개작·전송하는 것을 금합니다.
+*/
 // 빌드마다 캐시 이름이 바뀌므로, 재배포 시 예전 캐시가 자동으로 폐기됩니다.
-const CACHE_NAME = 'hakdong4-safety-202612172300';
+const CACHE_NAME = 'hakdong4-safety-202612210500';
 const APP_SHELL = [
   './',
   './index.html',

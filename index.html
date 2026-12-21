@@ -1,8 +1,30 @@
 <!DOCTYPE html>
+<!--
+  IPARK S.O.S (아이파크 에스오에스) · 컴퓨터프로그램저작물 저작권 등록 제 C-2026-060742호 (2026.11.18)
+  저작자·등록권리자: 아이파크현대산업개발. All rights reserved.
+  본 프로그램의 전부 또는 일부를 권리자의 허락 없이 복제·배포·개작·전송하는 것을 금합니다.
+-->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+/* 정식 주소 확인 — 복사본이 다른 주소에 올라가 있거나 다른 사이트 화면 안(틀)에 끼워져 있으면 실행하지 않습니다.
+   다른 현장·주소에서 정식으로 쓰게 되면 아래 목록에 그 주소(도메인)를 추가합니다. */
+(function(){
+  var ALLOWED_HOSTS = ['hakdong4safety.github.io', 'localhost', '127.0.0.1'];
+  var framed = false; try{ framed = window.top !== window.self; }catch(e){ framed = true; }
+  if(ALLOWED_HOSTS.indexOf(location.hostname) > -1 && !framed) return;
+  window.__SOS_BLOCKED = true;
+  document.addEventListener('DOMContentLoaded', function(){
+    document.body.innerHTML = '<div style="max-width:440px;margin:18vh auto 0;padding:0 24px;text-align:center;font-family:-apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#1D1D1F;line-height:1.6;">'
+      + '<h1 style="font-size:20px;margin:0 0 10px;">정식 주소가 아닙니다</h1>'
+      + '<p style="font-size:15px;color:#6E6E73;margin:0 0 18px;">IPARK S.O.S는 아래 정식 주소에서만 이용할 수 있습니다.</p>'
+      + '<p style="margin:0 0 22px;"><a href="https://hakdong4safety.github.io/-/" target="_top" rel="noopener" style="color:#0066CC;font-size:16px;font-weight:600;">https://hakdong4safety.github.io/-/</a></p>'
+      + '<p style="font-size:12px;color:#86868B;margin:0;">저작권 등록 제 C-2026-060742호 · © 아이파크현대산업개발<br>무단 복제·배포를 금합니다.</p></div>';
+  });
+})();
+</script>
 <title>일일 안전보건 현장관리 | 아이파크무등산스카이포레</title>
 
 <!-- PWA -->
@@ -1353,6 +1375,10 @@
   .copy-foot .cf-warn{color:var(--ink-400);font-size:10.5px;margin-top:2px;}
   @media (min-width:900px){ .copy-foot{margin:34px 28px 6px;} .copy-foot span{display:inline;} .copy-foot span + span::before{content:" · ";} .copy-foot .cf-warn{display:block;} .copy-foot .cf-warn::before{content:"" !important;} }
   @media print{ .copy-foot{display:none;} }
+
+  /* 비밀번호 변경값 만들기 */
+  #pwGenNew,#pwGenNew2{display:block;width:100%;box-sizing:border-box;min-height:48px;border:1px solid #AEAEB2;border-radius:12px;padding:0 14px;font-size:17px;font-family:inherit;color:var(--ink-900);background:#fff;}
+  #pwGenNew:focus,#pwGenNew2:focus{outline:none;border-color:var(--blue-600);box-shadow:0 0 0 1px var(--blue-600);}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1873,6 +1899,18 @@
         </div>
 
         <div class="form-card">
+          <h3>비밀번호 변경값 만들기</h3>
+          <p class="hint" style="margin-top:0;">비밀번호는 프로그램 파일에 글자 그대로 넣지 않고 변환한 값만 넣습니다. 새 비밀번호를 넣어 나온 줄을 index.html의 <b>PW_HASH</b> 안 같은 이름 줄에 바꿔 넣고 다시 올리면 적용됩니다. 여기서 입력한 비밀번호는 어디에도 저장·전송되지 않습니다.</p>
+          <div class="field"><label>어느 비밀번호</label>
+            <select id="pwGenKind"><option value="action">작업 등록·수정·삭제</option><option value="zone">책임구역 점검 저장</option><option value="admin">관리 탭</option></select></div>
+          <div class="field"><label>새 비밀번호 (6자 이상 권장)</label><input type="password" id="pwGenNew" autocomplete="new-password"></div>
+          <div class="field"><label>한 번 더</label><input type="password" id="pwGenNew2" autocomplete="new-password"></div>
+          <button type="button" class="map-action-btn" style="width:100%;" onclick="makePwHash()">변경값 만들기</button>
+          <pre id="pwGenOut" class="diag-box" style="margin-top:10px;white-space:pre-wrap;word-break:break-all;">아직 만들지 않았습니다</pre>
+          <button type="button" class="map-action-btn" style="width:100%;margin-top:8px;" onclick="copyPwHash()">복사</button>
+        </div>
+
+        <div class="form-card">
           <h3>Firebase 실시간 연동</h3>
           <p class="hint" style="margin-top:0;">모든 기기가 자동으로 실시간 동기화됩니다. 별도 설정이 필요 없습니다.</p>
           <p class="hint" style="text-align:center;margin:10px 0 0;">연결 상태: <b id="syncStatus">연결 중...</b></p>
@@ -1891,7 +1929,7 @@
         </div>
 
         <button class="submit-btn" style="background:var(--ink-400);" onclick="lockAdmin()">관리 화면 잠그기</button>
-        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-17 23:00 UTC</p>
+        <p class="admin-build" style="text-align:center;font-size:10.5px;color:var(--ink-400);font-weight:500;margin-top:14px;">build 2026-12-21 05:00 UTC</p>
       </div>
     </div>
   </div>
@@ -2116,6 +2154,7 @@
 </div>
 
 <script>
+if(window.__SOS_BLOCKED) throw new Error('IPARK S.O.S: 정식 주소가 아니어서 실행하지 않습니다');
 /* =========================================================
    CONSTANTS
 ========================================================= */
@@ -2402,11 +2441,11 @@ function seedPumps(){ return []; }
 ========================================================= */
 function loadData(){
   try{ const raw = localStorage.getItem(STORAGE_TASKS);
-    state.tasks = raw ? JSON.parse(raw) : seedTasks();
+    state.tasks = cleanTasks(raw ? JSON.parse(raw) : seedTasks());
     if(!raw) saveTasks();
   }catch(e){ state.tasks = seedTasks(); }
   try{ const raw = localStorage.getItem(STORAGE_PUMPS);
-    state.pumps = raw ? JSON.parse(raw) : seedPumps();
+    state.pumps = cleanPumps(raw ? JSON.parse(raw) : seedPumps());
     if(!raw) savePumps();
   }catch(e){ state.pumps = seedPumps(); }
   try{
@@ -2676,7 +2715,8 @@ function taskWindowStart(){
 /* 서버에서 내려온 작업을 앱이 기대하는 모양으로 맞춥니다.
    Firebase는 빈 배열을 저장하지 않고, 배열을 객체로 돌려주기도 하며, 수동으로 넣은 데이터는 id가 빠질 수 있습니다.
    그대로 쓰면 화면 어딘가에서 터집니다. */
-function normalizeTask(t, key){
+function normalizeTask(t, key){ return cleanTask(normalizeTask0(t, key), key); }
+function normalizeTask0(t, key){
   if(!t || typeof t !== 'object') return { id: key, date:'', company:'', taskName:'', status:'예정' };
   if(!t.id) t.id = key;
   ['buildings','floors','regions','highRisk'].forEach(f=>{
@@ -2696,7 +2736,7 @@ function ensureTasksForDate(dateStr){
     const val = snap.val() || {};
     const have = new Set(state.tasks.map(t=>t.id));
     let added = 0;
-    Object.keys(val).forEach(k=>{ const t = normalizeTask(val[k], k); if(!have.has(t.id)){ state.tasks.push(t); added++; } });
+    Object.keys(val).forEach(k=>{ const t = normalizeTask(val[k], k); if(t && !have.has(t.id)){ state.tasks.push(t); added++; } });
     if(added) renderAll();
   }).catch(err=>console.warn('옛 날짜 작업 로드 실패', err));
 }
@@ -2817,6 +2857,73 @@ function isHighRisk(t){ return t.highRisk && t.highRisk.some(r=>r!=='해당 없�
 /* 화면에 값을 넣기 전 특수문자를 안전하게 바꿉니다.
    협력사가 작업명이나 비고에 <, >, & 같은 문자를 넣으면 화면이 깨지거나
    최악의 경우 다른 사용자 화면에서 스크립트가 실행될 수 있어(XSS) 반드시 거칩니다. */
+/* ═══ 들어오는 자료 검사 ═══════════════════════════════════════════════════
+   서버(Firebase)와 기기 저장소에서 읽은 값은 누가 넣었는지 알 수 없으므로, 화면에 쓰기 전에 형식을 맞춥니다.
+   · 번호(id)·날짜·시간·상태·인원·좌표처럼 형식이 정해진 값은 형식에 맞지 않으면 버리거나 기본값으로 바꿉니다.
+   · 그 밖의 글자는 그대로 두고, 화면에 넣을 때 esc()로 처리합니다.
+   (형식이 어긋난 값에 화면을 조작하는 코드가 섞여 들어와 다른 사용자 기기에서 실행되는 것을 막습니다) */
+function _safeId(v){ return ((typeof v === 'string' || typeof v === 'number') && /^[\w.:\-]{1,80}$/.test(String(v))) ? String(v) : ''; }
+function _num(v){ const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function _strs(a){ return (Array.isArray(a) ? a : (a && typeof a === 'object' ? Object.values(a) : [])).filter(x=>typeof x === 'string' || typeof x === 'number').map(String); }
+function _plain(v, max){ return (v == null || typeof v === 'object') ? '' : String(v).replace(/[<>"'`&\\]/g, '').slice(0, max || 60); }
+function _text(o, keys){ keys.forEach(k=>{ const v = o[k]; if(v != null && typeof v !== 'string') o[k] = (typeof v === 'number' || typeof v === 'boolean') ? String(v) : ''; }); }
+function cleanTask(t, key){
+  if(!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  const id = _safeId(t.id) || _safeId(key); if(!id) return null;
+  t.id = id;
+  t.date = (typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) ? t.date : '';
+  t.status = ['예정','진행중','완료','작업취소'].includes(t.status) ? t.status : '예정';
+  ['timeStart','timeEnd'].forEach(k=>{ if(t[k] != null && !(typeof t[k] === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(t[k]))) t[k] = ''; });
+  if(t.workers != null) t.workers = Math.max(0, _num(t.workers));
+  ['buildings','floors','highRisk'].forEach(k=>{ if(t[k] != null) t[k] = _strs(t[k]); });
+  if(t.regions != null) t.regions = (Array.isArray(t.regions) ? t.regions : (typeof t.regions === 'object' ? Object.values(t.regions) : []))
+    .filter(r=>r && typeof r === 'object' && Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y)))
+    .map(r=>({ x:_num(r.x), y:_num(r.y), w:_num(r.w), h:_num(r.h) }));
+  if(t.places != null){
+    const p = (Array.isArray(t.places) ? t.places : (typeof t.places === 'object' ? Object.values(t.places) : []))
+      .filter(x=>x && typeof x === 'object' && (typeof x.b === 'string' || typeof x.b === 'number') && String(x.b))
+      .map(x=>({ b:String(x.b), floors:_strs(x.floors), workers:Math.max(0, _num(x.workers)) }));
+    t.places = p.length >= 2 ? p : null;
+  }
+  _text(t, ['company','taskName','workType','location','detail','director','supervisorCo','supervisorHDC','safetyManagerHDC','guardName','remarks','hazardType','exclusionZone','equipmentType','platform','cutTool','earlyStartTime','highRiskSetAt','updatedAt']);
+  return t;
+}
+function cleanTasks(list){ return (Array.isArray(list) ? list : []).map(t=>cleanTask(t, t && t.id)).filter(Boolean); }
+function cleanPump(p, key){
+  if(!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const id = _safeId(p.id) || _safeId(key); if(!id) return null;
+  p.id = id; p.x = _num(p.x); p.y = _num(p.y);
+  ['no','diameter','count'].forEach(k=>{ if(p[k] != null && !(typeof p[k] === 'number' && Number.isFinite(p[k]))) p[k] = /^\d+(\.\d+)?$/.test(String(p[k])) ? p[k] : _plain(p[k], 12); });
+  if(p.regDate != null) p.regDate = _plain(p.regDate, 12);
+  if(p.status != null) p.status = _plain(p.status, 10);
+  _text(p, ['company','location','remarks']);
+  return p;
+}
+function cleanPumps(list){ return (Array.isArray(list) ? list : []).map(p=>cleanPump(p, p && p.id)).filter(Boolean); }
+function cleanAttendance(val){
+  const out = {};
+  if(!val || typeof val !== 'object') return out;
+  Object.keys(val).forEach(d=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    const rows = Array.isArray(val[d]) ? val[d] : (val[d] && typeof val[d] === 'object' ? Object.values(val[d]) : []);
+    out[d] = rows.filter(r=>r && typeof r === 'object').map(r=>{
+      const o = {};
+      Object.keys(r).forEach(k=>{ if(r[k] == null || typeof r[k] !== 'object') o[k] = r[k]; });
+      o.company = (typeof o.company === 'string' || typeof o.company === 'number') ? String(o.company) : '';
+      ['workers','newWorkers','outdoor','vulnerable'].forEach(k=>{ if(o[k] != null && o[k] !== '') o[k] = Math.max(0, _num(o[k])); });
+      return o;
+    });
+  });
+  return out;
+}
+function cleanZones(list){
+  return (Array.isArray(list) ? list : []).filter(z=>z && typeof z === 'object' && Math.round(_num(z.no)) > 0).map(z=>{
+    const o = { ...z, no: Math.round(_num(z.no)), buildings: _strs(z.buildings).map(b=>_plain(b, 20)) };
+    ['name','arch','safety','scope'].forEach(k=>{ if(o[k] != null) o[k] = _plain(o[k], 30); });
+    if(o.kind != null) o.kind = o.kind === 'team' ? 'team' : _plain(o.kind, 10);
+    return o;
+  });
+}
 function esc(v){
   return String(v==null?'':v)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -4138,12 +4245,12 @@ function renderRiskPick(){
   document.getElementById('riskPickBody').innerHTML = sorted.map(t=>{
     const p = state.riskPick[t.id], locked = isHighRiskLocked(t) && !adminUnlocked;
     return `<div class="rp-row${p.on?' on':''}${locked?' locked':''}">
-      <button type="button" class="rp-top" ${locked?'disabled':''} onclick="toggleRiskPick('${esc(t.id)}')">
+      <button type="button" class="rp-top" ${locked?'disabled':''} data-id="${esc(t.id)}" onclick="toggleRiskPick(this.dataset.id)">
         <span class="rp-sw" aria-hidden="true"></span>
         <span class="rp-txt"><small>${esc(t.company||'')} · ${taskPlaces(t) ? esc(fmtPlacesRaw(t)) : esc((t.buildings||[]).join(','))+' '+esc((t.floors||[]).join(','))}</small><b>${esc(t.taskName||'')}</b></span>
         ${locked ? '<em>잠김</em>' : ''}
       </button>
-      ${p.on && !locked ? `<div class="rp-types">${RISK_PICK_TYPES.concat(p.types.filter(x=>!RISK_PICK_TYPES.includes(x))).map(r=>`<button type="button" class="chip${p.types.includes(r)?' risk-on':''}" onclick="toggleRiskType('${esc(t.id)}','${esc(r)}')">${esc(r)}</button>`).join('')}</div>` : ''}
+      ${p.on && !locked ? `<div class="rp-types">${RISK_PICK_TYPES.concat(p.types.filter(x=>!RISK_PICK_TYPES.includes(x))).map(r=>`<button type="button" class="chip${p.types.includes(r)?' risk-on':''}" data-id="${esc(t.id)}" data-r="${esc(r)}" onclick="toggleRiskType(this.dataset.id, this.dataset.r)">${esc(r)}</button>`).join('')}</div>` : ''}
     </div>`; }).join('');
   const n = Object.values(state.riskPick).filter(p=>p.on).length;
   document.getElementById('riskPickSave').textContent = `저장 (고위험 ${n}건)`;
@@ -4827,8 +4934,43 @@ function runConfirm(){
    비워두면 알림 기능이 화면에 나타나지 않습니다. (비공개 키·발송 키는 절대 여기에 쓰지 않습니다) */
 const VAPID_PUBLIC_KEY = '';                                   // 예: 'BNc3…' (87자)
 const PUSH_WORKER_URL  = 'https://sos-push.YOUR-ACCOUNT.workers.dev';  // Cloudflare Worker 주소
-const ZONE_PASSWORD = '1004';     // 책임구역 점검 저장 (점검자 전용)
-const ACTION_PASSWORD = '5072';
+/* 비밀번호는 글자 그대로 두지 않고, 되돌릴 수 없게 바꾼 값(해시)만 둡니다. (이 파일은 누구나 내려받아 볼 수 있기 때문)
+   바꾸려면: 관리 탭 → "비밀번호 변경값 만들기"에서 새 비밀번호를 넣어 나온 값을 아래 해당 줄에 붙여 넣고 다시 올립니다. */
+const PW_HASH = {
+  zone:   '3955d88dd068b0d6968d1574ba489f4410fd511216f2672b3b1aaee8b475f51e',     // 책임구역 점검 저장 (점검자 전용)
+  action: '043ecfaaab7d706743d795df05ff1c93bf34e964b28189940fe88ab0823d1869',     // 작업 등록·수정·삭제
+  admin:  'cc24361b1ba9848183ac20e70718dc9671d2e62a2e6c52aeafcb67bbb18db540'      // 관리 탭 · 잠긴 고위험 작업
+};
+const PW_ITER = 100000;
+const PW_FAIL_KEY = 'sosPwFail_v1';
+let _pwBusy = false;
+async function pwHash(kind, pw){
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt:enc.encode('IPARK-SOS|' + kind), iterations:PW_ITER }, key, 256);
+  return Array.from(new Uint8Array(bits)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+/* 연속으로 5번 틀리면 1분 동안 입력을 받지 않습니다 (번호를 하나씩 넣어 보는 시도를 늦춤) */
+function pwLockLeft(){ try{ const f = JSON.parse(localStorage.getItem(PW_FAIL_KEY) || '{}'); return Math.max(0, Math.ceil(((f.until || 0) - Date.now()) / 1000)); }catch(e){ return 0; } }
+function pwNote(ok){
+  try{
+    if(ok){ localStorage.removeItem(PW_FAIL_KEY); return; }
+    const f = JSON.parse(localStorage.getItem(PW_FAIL_KEY) || '{}'); f.n = (f.n || 0) + 1;
+    if(f.n >= 5){ f.n = 0; f.until = Date.now() + 60000; }
+    localStorage.setItem(PW_FAIL_KEY, JSON.stringify(f));
+  }catch(e){}
+}
+/* 맞으면 true, 틀리면 false, 확인 자체를 못 했으면(잠김·처리 중·기기 미지원) null */
+async function pwCheck(kind, pw){
+  if(_pwBusy) return null;
+  const left = pwLockLeft();
+  if(left){ showToast(`비밀번호를 여러 번 틀렸습니다. ${left}초 뒤에 다시 시도해 주세요`); return null; }
+  if(!(window.crypto && crypto.subtle)){ showToast('이 브라우저에서는 비밀번호를 확인할 수 없습니다. 크롬·사파리 최신 버전으로 열어 주세요'); return null; }
+  _pwBusy = true;
+  try{ const ok = (await pwHash(kind, pw)) === PW_HASH[kind]; pwNote(ok); return ok; }
+  catch(e){ recordError('비밀번호 확인 실패: ' + (e && e.message)); showToast('비밀번호를 확인하지 못했습니다. 다시 시도해 주세요'); return null; }
+  finally{ _pwBusy = false; }
+}
 let _actionPwCallback = null;
 let _actionPwAlwaysAsk = false;
 /* 하루에 작업을 열 건 올리면 비밀번호를 열 번 쳐야 해서, 한 번 확인하면
@@ -4887,10 +5029,14 @@ function closeActionPassword(){
   _adminPwCallback = null;
   _zonePwCallback = null;
 }
-function runActionPassword(){
+async function runActionPassword(){
   const input = document.getElementById('actionPwInput');
+  const kind = _zonePwCallback ? 'zone' : (_adminPwCallback ? 'admin' : 'action');
+  const ok = await pwCheck(kind, input.value);
+  if(ok === null) return;
+  if(!document.getElementById('actionPwSheet').classList.contains('show')) return;   // 확인하는 사이 창을 닫았으면 그만둡니다
   if(_zonePwCallback){
-    if(input.value === ZONE_PASSWORD){
+    if(ok && kind === 'zone'){
       _zonePwUntil = Date.now() + 10*60000;
       const cb = _zonePwCallback; closeActionPassword(); if(cb) cb();
     } else { showToast('점검 비밀번호가 올바르지 않습니다'); input.value=''; input.focus(); }
@@ -4898,14 +5044,14 @@ function runActionPassword(){
   }
   // 관리자 비밀번호를 요구한 경우 — 일반 비밀번호로는 통과 불가
   if(_adminPwCallback){
-    if(input.value === ADMIN_PASSWORD){
+    if(ok && kind === 'admin'){
       const cb = _adminPwCallback; closeActionPassword(); if(cb) cb();
     } else {
       showToast('관리자 비밀번호가 올바르지 않습니다'); input.value = ''; input.focus();
     }
     return;
   }
-  if(input.value === ACTION_PASSWORD){
+  if(ok && kind === 'action'){
     const cb = _actionPwCallback;
     // 삭제처럼 매번 확인해야 하는 작업은 유예를 주지 않습니다
     if(!_actionPwAlwaysAsk) _actionPwUntil = Date.now() + ACTION_PW_GRACE_MS;
@@ -4922,10 +5068,11 @@ function runActionPassword(){
    ADMIN (관리) — 비밀번호 게이트
 ========================================================= */
 let adminUnlocked = false;
-const ADMIN_PASSWORD = '6942';
-function tryAdminLogin(){
+async function tryAdminLogin(){
   const input = document.getElementById('adminPwInput');
-  if(input.value === ADMIN_PASSWORD){
+  const ok = await pwCheck('admin', input.value);
+  if(ok === null) return;
+  if(ok){
     adminUnlocked = true;
     input.value = '';
     showAdminPanel();
@@ -5270,7 +5417,7 @@ function attachFirebaseListeners(){
         없어도 동작은 하지만(클라이언트에서 거름) 데이터 절감 효과가 없습니다. */
   fbDb.ref('tasks').orderByChild('date').startAt(taskWindowStart()).on('value', snap=>{
     const val = snap.val() || {};
-    const windowed = Object.keys(val).map(k=>normalizeTask(val[k], k));
+    const windowed = Object.keys(val).map(k=>normalizeTask(val[k], k)).filter(Boolean);
     const start = taskWindowStart();
     // 옛 날짜를 보려고 따로 받아둔 작업은 그대로 유지합니다
     const keptOld = state.tasks.filter(t=>t.date < start);
@@ -5285,7 +5432,7 @@ function attachFirebaseListeners(){
 
   fbDb.ref('pumps').on('value', snap=>{
     const val = snap.val() || {};
-    state.pumps = Object.keys(val).map(k=>val[k]);
+    state.pumps = Object.keys(val).map(k=>cleanPump(val[k], k)).filter(Boolean);
     savePumps();
     if(!fbPumpsLoaded){ fbPumpsLoaded = true; }
     renderAll();
@@ -5299,7 +5446,7 @@ function attachFirebaseListeners(){
      (Storage로 옮기면 깔끔하지만 2026년 2월부터 Storage는 유료 요금제 전용이 되어 이 방식을 씁니다) */
   fbDb.ref('siteImageIndex').on('value', snap=>{
     const idx = snap.val() || {};
-    state.siteImageDates = Object.keys(idx).sort();
+    state.siteImageDates = Object.keys(idx).filter(_safeId).sort();
     if(!state.siteImageDates.length && !_siteImageMigrated){
       // 예전 구조(siteImages에 사진만 저장)에서 처음 한 번, 인덱스를 만들어 줍니다
       _siteImageMigrated = true;
@@ -5322,7 +5469,7 @@ function attachFirebaseListeners(){
   });
 
   fbDb.ref('attendance').on('value', snap=>{
-    const val = snap.val() || {};
+    const val = cleanAttendance(snap.val());
     state.attendanceByDate = val;
     try{ localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(state.attendanceByDate)); }catch(e){}
     renderDashboard();
@@ -5345,7 +5492,8 @@ function attachFirebaseListeners(){
   });
 
   fbDb.ref('settings/zones').on('value', snap=>{
-    const v = snap.val();
+    const v0 = snap.val();
+    const v = Array.isArray(v0) ? cleanZones(v0) : v0;
     if(Array.isArray(v) && v.length){
       // 예전에 저장된 목록에 공종팀이 없으면 기본 팀을 보충 (관리 탭에서 저장하면 영구 반영)
       DEFAULT_ZONES.filter(d=>d.kind==='team' && !v.some(x=>x.no===d.no)).forEach(d=>v.push({...d}));
@@ -5353,7 +5501,7 @@ function attachFirebaseListeners(){
       state.zones = v.sort((a,b)=>a.no-b.no); try{ localStorage.setItem(ZONES_KEY, JSON.stringify(state.zones)); }catch(e){}
       if(fixed) fbDb.ref('settings/zones').set(state.zones).catch(()=>{});   // 서버 값도 정정
     }
-    else if(v && typeof v==='object'){ const arr = Object.values(v).filter(x=>x&&x.no); if(arr.length){ state.zones = arr.sort((a,b)=>a.no-b.no); } }
+    else if(v && typeof v==='object'){ const arr = cleanZones(Object.values(v)); if(arr.length){ state.zones = arr.sort((a,b)=>a.no-b.no); } }
     if(document.getElementById('view-building').classList.contains('active')) renderBuildingFilters();
     if(adminUnlocked) renderZoneAdmin();
   });
@@ -5501,7 +5649,7 @@ function loadSiteImageVersions(){
     const raw = localStorage.getItem(SITE_IMG_CACHE_KEY);
     if(raw){
       const saved = JSON.parse(raw);
-      state.siteImageDates = Array.isArray(saved.dates) ? saved.dates : [];
+      state.siteImageDates = (Array.isArray(saved.dates) ? saved.dates : []).filter(_safeId);
       state.siteImageCache = saved.cache || {};
     }
   }catch(e){}
@@ -5630,7 +5778,7 @@ function renderSiteImageVersionList(){
 function loadAttendance(){
   try{
     const raw = localStorage.getItem(ATTENDANCE_KEY);
-    if(raw) state.attendanceByDate = JSON.parse(raw);
+    if(raw) state.attendanceByDate = cleanAttendance(JSON.parse(raw));
   }catch(e){}
 }
 function fbSaveAttendance(dateStr, rows){
@@ -6125,7 +6273,7 @@ function loadZonesR1Local(){
   try{ const v = JSON.parse(localStorage.getItem(ZONES_R1_KEY) || 'null'); if(Array.isArray(v) && v.length) state.zonesR1 = mergeZonesR1(v); }catch(e){}
   try{ const f = localStorage.getItem(ZONE_R1_FROM_KEY); if(/^\d{4}-\d{2}-\d{2}$/.test(f||'')) state.zoneR1From = f; }catch(e){}
 }
-function loadZonesLocal(){ try{ const v=JSON.parse(localStorage.getItem(ZONES_KEY)||'null'); if(Array.isArray(v)&&v.length){ DEFAULT_ZONES.filter(d=>d.kind==='team' && !v.some(x=>x.no===d.no)).forEach(d=>v.push({...d})); fixZoneNames(v); state.zones=v.sort((a,b)=>a.no-b.no); } }catch(e){} }
+function loadZonesLocal(){ try{ const v=cleanZones(JSON.parse(localStorage.getItem(ZONES_KEY)||'null')); if(Array.isArray(v)&&v.length){ DEFAULT_ZONES.filter(d=>d.kind==='team' && !v.some(x=>x.no===d.no)).forEach(d=>v.push({...d})); fixZoneNames(v); state.zones=v.sort((a,b)=>a.no-b.no); } }catch(e){} }
 
 /* =========================================================
    푸시 알림 — 구독(모든 사용자) · 발송(관리 탭)
@@ -6935,6 +7083,27 @@ function placeMiss(f){   // 동별 칸에서 빠진 것 (첫 번째)
     return _submit(e);
   };
 })();
+
+/* ═══ 비밀번호 변경값 만들기 (관리 탭) ═══ */
+async function makePwHash(){
+  const kind = document.getElementById('pwGenKind').value, a = document.getElementById('pwGenNew').value, b = document.getElementById('pwGenNew2').value;
+  const out = document.getElementById('pwGenOut');
+  if(a.length < 4){ showToast('4자 이상으로 정해 주세요'); return; }
+  if(a !== b){ showToast('두 칸의 비밀번호가 서로 다릅니다'); return; }
+  if(!(window.crypto && crypto.subtle)){ showToast('이 브라우저에서는 만들 수 없습니다'); return; }
+  try{
+    const pad = { zone:'zone:   ', action:'action: ', admin:'admin:  ' }[kind];
+    out.textContent = `  ${pad}'${await pwHash(kind, a)}',`;
+    document.getElementById('pwGenNew').value = ''; document.getElementById('pwGenNew2').value = '';
+    showToast('✓ 만들었습니다. 이 줄을 index.html의 PW_HASH에 바꿔 넣으세요');
+  }catch(e){ showToast('만들지 못했습니다: ' + (e && e.message)); }
+}
+function copyPwHash(){
+  const t = document.getElementById('pwGenOut').textContent;
+  if(!/^\s*(zone|action|admin):/.test(t)){ showToast('먼저 변경값을 만들어 주세요'); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>showToast('✓ 복사했습니다'), ()=>showToast('복사하지 못했습니다. 길게 눌러 직접 복사해 주세요'));
+  else showToast('길게 눌러 직접 복사해 주세요');
+}
 </script>
 <div id="printArea"></div>
 </body>
